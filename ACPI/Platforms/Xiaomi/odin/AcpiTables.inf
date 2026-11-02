@@ -1,0 +1,34 @@
+#
+# odin (Xiaomi Mi MIX 4, SM8350) ACPI table manifest.
+#
+# Placement: this file belongs in the Silicium-ACPI submodule that uefi-sheng pins
+# (https://github.com/Project-Silicium/Silicium-ACPI, commit 2d465ad77c25de908f0ec7bdfcb57f865b61233c)
+# at Platforms/Xiaomi/odin/AcpiTables.inf. The firmware's odin.fdf references it as
+#   INF RuleOverride = ACPITABLE odin/AcpiTables.inf
+# which resolves inside that submodule, exactly as venus/AcpiTables.inf does today. See ACPI/README.md
+# in this repository for why the overlay is kept here instead of being committed into the submodule,
+# and for the steps that produce DSDT.aml.
+#
+# Shape and the SoC-level table set are taken from Platforms/Xiaomi/venus/AcpiTables.inf, which is the
+# same silicon: SM8350 / Lahaina. FILE_GUID is shared by every device's manifest in that repository.
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = AcpiTables
+  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
+  MODULE_TYPE                    = USER_DEFINED
+  VERSION_STRING                 = 1.0
+
+[Binaries]
+  # Device table: not present yet. It must be dumped from odin's own firmware (ACPI/README.md),
+  # because it carries the board's own resource windows and interrupt routing. Nothing here can
+  # stand in for it, and an SM8550 or venus DSDT copied into this slot would describe another
+  # unit's peripherals.
+  ASL|DSDT.aml
+  ASL|Common/SSDT.aml
+  ASL|Lahaina/APIC.aml
+  ASL|Lahaina/FACP.aml
+  ASL|Lahaina/GTDT.aml
