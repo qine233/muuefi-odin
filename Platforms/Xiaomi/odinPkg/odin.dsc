@@ -1,0 +1,93 @@
+##
+#  odinPkg - Xiaomi Mi MIX 4 (odin, SM8350-AC / Snapdragon 888 Plus)
+#  Derived from the venus port (SM8350, Mi 11): same SoC family, so the shared
+#  LahainaPkg include, the register map and the PEI layout carry over. Board-specific
+#  values below cite their source; see PORTING-odin.md for the delta against venus.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+################################################################################
+#
+# Defines Section - statements that will be processed to create a Makefile.
+#
+################################################################################
+[Defines]
+  PLATFORM_NAME                  = odin
+  PLATFORM_GUID                  = 186335EA-CEB0-4FBC-9604-FE6EDFC62C67
+  PLATFORM_VERSION               = 0.1
+  DSC_SPECIFICATION              = 0x00010005
+  OUTPUT_DIRECTORY               = Build/odinPkg
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = RELEASE|DEBUG
+  SKUID_IDENTIFIER               = DEFAULT
+  FLASH_DEFINITION               = odinPkg/odin.fdf
+
+  # Panel XML blobs are not extracted yet, so keep the shared display driver.
+  # See PORTING-odin.md item 4 for what has to land before this can be set to 1.
+  USE_CUSTOM_DISPLAY_DRIVER      = 0
+
+  #
+  # 0 = SM8350
+  # 1 = SM8350-AB
+  # 2 = SM8350-AC   <- Mi MIX 4 uses the Plus clocked variant (prime core 2.995 GHz)
+  #
+  SOC_TYPE                       = 2
+
+!include LahainaPkg/LahainaPkg.dsc.inc
+
+[PcdsFixedAtBuild]
+  #
+  # DDR Memory. Matches the vendor reservation map: hyp_mem starts at 0x80000000
+  # (lahaina.dtsi:298-300), so DRAM is based there.
+  #
+  gArmTokenSpaceGuid.PcdSystemMemoryBase|0x80000000
+
+  #
+  # UEFI Stack. Kept at the venus value, which the shared LahainaPkg PEI expects;
+  # see Library/MemoryMapLib/MemoryMapLib.c for the whole window.
+  #
+  gArmPlatformTokenSpaceGuid.PcdCPUCoresStackBase|0x9FF90000
+  gArmPlatformTokenSpaceGuid.PcdCPUCorePrimaryStackSize|0x40000
+
+  #
+  # SMBIOS. Retail model number needs confirmation from the device (ro.product.model).
+  #
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemManufacturer|"Xiaomi"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemModel|"Mi MIX 4"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel|"odin"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"REQUIRED: ro.product.model"
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"odin"
+
+  #
+  # Simple Frame Buffer.
+  # 1080x2400 is quoted from the board panel description, not from the datasheet:
+  # display/dsi-panel-k8-42-02-0a-dsc-cmd.dtsi lines 52-53 (width 1080, height 2400).
+  # The vendor panel is portrait-native; if the scanout hands over rotated, set the
+  # geometry from the observed GOP mode instead of swapping these two values here.
+  #
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1080
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2400
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
+
+  #
+  # Platform PEI: lahaina.
+  #
+  gQcomPkgTokenSpaceGuid.PcdPlatformType|"LA"
+
+[LibraryClasses]
+  #
+  # Memory Libraries
+  #
+  MemoryMapLib|odinPkg/Library/MemoryMapLib/MemoryMapLib.inf
+
+  #
+  # QCOM Libraries
+  #
+  ConfigurationMapLib|odinPkg/Library/ConfigurationMapLib/ConfigurationMapLib.inf
+
+[Components]
+  #
+  # ACPI Tables
+  #
+  odin/AcpiTables.inf
