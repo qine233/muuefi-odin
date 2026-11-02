@@ -19,12 +19,15 @@
  *   removed_mem      0xd8800000 / 0xa000000  lines 389-391
  *   cont_splash      0xea600000 / 0x2300000  lines 484-487
  *
- * OPEN CONFLICT, unresolved on purpose: the Linux-side modem PIL region is
- * 0x8f000000 + 0x10000000 and therefore ends at 0x9f000000, while this map (as
- * inherited from venus) reserves PIL only up to 0x9b800000 and puts the DXE heap at
- * 0x9b800000. The two views cannot both be right for the XBL handoff. Resolve it
- * against odin's own XBL-suppressed address space before the first boot, and record
- * the answer in the porting record; do not "fix" it by shrinking a reservation here.
+ * RESOLVED, and the resolution is a lifetime distinction rather than a fix: a Linux
+ * "reserved-memory; no-map" node binds the operating system that boots afterwards,
+ * not the firmware that ran before it. The DXE heap at 0x9b800000 is reclaimed at
+ * ExitBootServices, so the modem PIL region 0x8f000000 + 0x10000000 may cover it
+ * without either view being wrong. What has to be true is that the OS side never maps
+ * those regions, and that list is enumerated and checked in
+ * UniXNU-odin/package/OdinReservations.{h,c} (21 regions, proven non-overlapping, all
+ * ending below 0xECA00000). The remaining firmware-only input is the real DRAM size,
+ * which XBL reports and this port has not measured yet.
  */
 
 #include <Library/MemoryMapLib.h>

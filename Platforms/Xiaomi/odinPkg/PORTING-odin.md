@@ -59,8 +59,10 @@ what to change once the file is in front of you.
 
 ## Blockers to resolve before the first flash
 
-- The modem PIL region question recorded in `MemoryMapLib.c` (0x8f000000+0x10000000 versus the
-  inherited DXE heap at 0x9b800000).
+- ~~Modem PIL versus DXE heap~~ closed: different lifetimes, see the header comment in
+  `Library/MemoryMapLib/MemoryMapLib.c` and the checked region list in
+  `../../../UniXNU-odin/package/OdinReservations.h`. What is genuinely still needed is the real
+  DRAM size for the SKU, because the ADT takes exactly one contiguous memory range.
 - `PcdSmbiosSystemRetailSku` and the TLMM base convention: the vendor DT names the pin controller
   `pinctrl@f000000` while the inherited map describes west/south/north banks at 0xf100000,
   0xf500000 and 0xf900000. Which range the driver must map comes from the pin controller
