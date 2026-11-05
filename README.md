@@ -70,7 +70,6 @@
 
 | 输入 | 来源 | 不入库的原因 |
 | --- | --- | --- |
-| `odin/DSDT.aml` + `Decompiled/DSDT.dsl` | 本机不产 ACPI 表（`/sys/firmware/acpi/tables` 不存在，`xbl_a` 内零个 ACPI 签名），由 `facts/odin-fdt.dts` 撰写 | 单机固件产物 |
 | Mu-Silicium 树本体（`Common/Mu`、`Silicon/Qualcomm`、`Silicium-ACPI`…） | `[firmware] submodules` 已声明，构建时初始化 | 上游检出，不入本仓 |
 | 零售固件包 URL 与 MD5 | 官方发布页（MIX 4 只有中国区 `CNXM` 包，官方只列 MD5） | 写入 `board.toml [firmware.image]` |
 
@@ -81,6 +80,7 @@
 | `BootShim/BootShim.S` | `uefi-sheng@66421cb7bb5694843aec8de1ca3d1de4c20cca38`，逐字节 | `e3c053fe31bda28780c048b7144cdd407576234bd344bcc2f405f6a985aeb552` | `bootimg.py` 编译它并断言 `_Payload` 是最后一字节 |
 | `Resources/Scripts/mkbootimg.py` | 同上，逐字节 | `55037fd1a6d6cd861add76c2083d5d4321373bf714acae3f6a40deb004c27d47` | `cli.need_uefi` 用它判断目录是不是 Mu 检出 |
 | `Resources/Configs/odin.toml` | 本板 `MemoryMapLib` 实测：`FD Reserved 0x9FC00000/0x100000`、`UEFI FD 0x9FD00000/0x200000` | -（本仓文本） | `[uefi_fd]` 编进 shim，`build` 按 `size` 校验 FD 长度 |
+| `ACPI/Platforms/Xiaomi/odin/DSDT.asl` + `DSDT.aml` | 本机不产 ACPI 表（`/sys/firmware/acpi/tables` 不存在，`xbl_a` 内零个 ACPI 签名），依 `facts/odin-fdt.dts` 撰写；16 设备（8 CPU + 8 外设）、18 个寄存器窗口、5 个中断 | 本 port 自己的板级描述，入库 | `check-odin-dsdt.py` 重编译并逐项对照本机设备树 |
 
 `PcdSmbiosSystemRetailSku` 已填 `2106118C`（本机 `ro.product.model`）；本机
 `ro.boot.hardware.sku` 与 `androidboot.hardware.sku` 都是 `odin`。
@@ -90,7 +90,7 @@
 | 步骤 | 命令 | 前置 |
 | --- | --- | --- |
 | 准备环境 | `python3 setup_env.sh` | 固件树检出完整，子模块就位 |
-| 编译 | `python3 build_uefi.py -p odinPkg -t RELEASE` | `Binaries/odin/` 与 `odin/DSDT.aml` 已放入 |
+| 编译 | `python3 build_uefi.py -p odinPkg -t RELEASE` | `Binaries/odin/` 已生成，Mu 子模块就位（`odin/DSDT.aml` 已在本仓） |
 | 取产物 | `Build/odinPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd` | 成功编译 |
 
 `odin.fdf` 的 `FD_BASE`、`FD_SIZE`、`FD_BLOCKS` 来自基线仓库的 lahaina SoC 配置，板级不覆盖。

@@ -23,10 +23,11 @@
   VERSION_STRING                 = 1.0
 
 [Binaries]
-  # Device table: not present yet. It must be dumped from odin's own firmware (ACPI/README.md),
-  # because it carries the board's own resource windows and interrupt routing. Nothing here can
-  # stand in for it, and an SM8550 or venus DSDT copied into this slot would describe another
-  # unit's peripherals.
+  # Device table: authored for this board in DSDT.asl and compiled to DSDT.aml with `iasl -sa`.
+  # This unit's shipped firmware produces no ACPI table to dump (see ACPI/README.md for the
+  # measurements), so every window and interrupt here comes from this unit's own applied device
+  # tree, and ../UniXNU-odin/scripts/check-odin-dsdt.py is what keeps that claim checked rather
+  # than asserted. Nothing in it came from venus or from the MTP reference table.
   ASL|DSDT.aml
   ASL|Common/SSDT.aml
   ASL|Lahaina/APIC.aml
