@@ -34,6 +34,13 @@ APRIORI DXE {
   INF Binaries/odin/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/PmicDxe/PmicDxeLa.inf
 
+  # The payload is the boot image's ramdisk, and this build's image verification refuses a driver
+  # read off a volume, so both halves of the kernel handoff have to be compiled in ahead of the disk
+  # stack: UniXNURamDiskDxe publishes the FDT initrd as Block Io, and DarwinBoot then reads the FAT
+  # filesystem it becomes and loads the Mach-O kernel. Placement copied from sheng's Include/DXE.inc.
+  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+  INF DarwinBootPkg/Driver/DarwinBoot.inf
+
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
   INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
