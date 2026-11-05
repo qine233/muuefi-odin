@@ -32,10 +32,24 @@
   INF Binaries/odin/QcomPkg/Drivers/HWIODxe/HWIODxe.inf
 
   INF MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+
+  # The two halves of the kernel handoff, in the volume in front of the disk stack they hand over to:
+  # UniXNURamDiskDxe publishes the boot image's ramdisk as a block device, and DarwinBoot loads the
+  # Mach-O it finds on the FAT volume that sits on it. A driver read off a volume is refused by this
+  # build's image verification, so both have to be compiled in. Placement copied from sheng's
+  # Include/DXE.inc. An entry in Include/APRIORI.inc alone does not put a module in the volume - the
+  # APRIORI block only orders the dispatch of files the FV already lists.
+  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+  INF DarwinBootPkg/Driver/DarwinBoot.inf
+
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
   INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
   INF FatPkg/EnhancedFatDxe/Fat.inf
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+
+  # odin's bring-up trace, listed here and dispatched early by APRIORI.inc: its sink is a file, so it
+  # needs the four drivers above.
+  INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
 
   INF Binaries/odin/QcomPkg/Drivers/UFSDxe/UFSDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/CmdDbDxe/CmdDbDxe.inf

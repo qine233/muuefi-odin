@@ -37,7 +37,8 @@ APRIORI DXE {
   # The payload is the boot image's ramdisk, and this build's image verification refuses a driver
   # read off a volume, so both halves of the kernel handoff have to be compiled in ahead of the disk
   # stack: UniXNURamDiskDxe publishes the FDT initrd as Block Io, and DarwinBoot then reads the FAT
-  # filesystem it becomes and loads the Mach-O kernel. Placement copied from sheng's Include/DXE.inc.
+  # filesystem it becomes and loads the Mach-O kernel. The files themselves are listed in DXE.inc -
+  # an APRIORI entry only orders the dispatch of a file the volume already contains.
   INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
   INF DarwinBootPkg/Driver/DarwinBoot.inf
 
@@ -53,7 +54,8 @@ APRIORI DXE {
   # odin's own bring-up trace, dispatched at the earliest point where its sink can exist: the log it
   # writes is a file, and the four drivers that make that file possible - DiskIo, Partition, UFSDxe
   # and Fat - are the APRIORI entries immediately above. Everything the firmware does after here is
-  # recorded, and the absence of the file localises a stop to the storage stack itself.
+  # recorded, and the absence of the file localises a stop to the storage stack itself. The file
+  # itself is listed in DXE.inc, next to the drivers it follows.
   # See Drivers/OdinBringupLog/OdinBringupLog.c for what each line of the trace means.
   INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
 
