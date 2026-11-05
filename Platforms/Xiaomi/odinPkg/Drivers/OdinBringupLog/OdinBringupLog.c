@@ -27,7 +27,9 @@
 
   Writes are bounded deliberately: the volume is chosen by proving it owns the vendor's own log file,
   one file and one variable are used, the buffers are capped, and the heartbeat stops after its tick
-  budget so this driver cannot fill the partition it logs to.
+  budget so this driver cannot fill the partition it logs to. That budget is also the run's deadline:
+  if no ReadyToBoot happened by then the driver flushes once more and resets the board, because a
+  bring-up image that cannot be observed must at least be able to come back on its own.
 **/
 
 #include <Uefi.h>
@@ -66,6 +68,7 @@ STATIC CHAR8   mLog[ODIN_LOG_MAX];
 STATIC UINTN   mLogLength;
 STATIC UINT32  mTicks;
 STATIC UINT32  mVarWrites;
+STATIC BOOLEAN mHandedOff;
 
 STATIC
 VOID
@@ -435,8 +438,18 @@ OdinTick (
   AppendStateLine ("tick");
   OdinLogFlush ();
 
-  if ((mTicks >= ODIN_TICK_BUDGET) || EFI_ERROR (gBS->SetTimer (Event, TimerCancel, 0))) {
+  if (mTicks >= ODIN_TICK_BUDGET) {
+    gBS->SetTimer (Event, TimerCancel, 0);
     gBS->CloseEvent (Event);
+    // An unattended bring-up run has to come back by itself. If nothing has reached ReadyToBoot by
+    // the end of the budget, this boot is going to sit at a menu or a hang that no host can reach -
+    // the panel cannot be read over USB and the recovery kernel has no /dev/mem - so the trace is
+    // flushed and the board is reset, which returns it to fastboot and leaves the file behind.
+    if (!mHandedOff) {
+      OdinLog ("budget reached without ReadyToBoot; resetting\n");
+      OdinLogFlush ();
+      gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
+    }
   }
 }
 
@@ -463,6 +476,7 @@ OdinReadyToBoot (
   )
 {
   gBS->CloseEvent (Event);
+  mHandedOff = TRUE;
   mTicks++;
   AppendStateLine ("ReadyToBoot");
   OdinLogFlush ();
@@ -482,6 +496,7 @@ OdinBeforeExitBootServices (
   )
 {
   gBS->CloseEvent (Event);
+  mHandedOff = TRUE;
   mTicks++;
   AppendStateLine ("BeforeExitBootServices");
   OdinLogFlush ();
