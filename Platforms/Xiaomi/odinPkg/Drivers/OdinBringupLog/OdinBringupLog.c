@@ -24,6 +24,12 @@
     existed then (BlockIo, SimpleFileSystem, GraphicsOutput, AcpiTable, Smbios).
   - EndOfDxe / ReadyToBoot / BeforeExitBootServices - the three phase milestones, in order; a gap
     after one of them localizes the hang to what ran next rather than to "the firmware did not boot".
+  - `fdt handoff:` - the entry-argument HOB read back: the device tree SEC was given, the initrd range
+    it declares and whether that range lies in RAM and clear of the firmware volume. This is the line
+    that separates "the payload never reached the board" from "it did and nothing read it";
+    `no entry HOB` means the SEC patch did not travel with this build.
+  - `map=FREE-MEMORY` on that line is the one answer that would mean the payload cannot survive: the
+    DXE allocator considers those pages free. `memory map:` next to it gives the size of the problem.
 
   Writes are bounded deliberately: the volume is chosen by proving it owns the vendor's own log file,
   one file and one variable are used, the buffers are capped, and the heartbeat stops after its tick
@@ -36,12 +42,15 @@
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
+#include <Library/FdtLib.h>
+#include <Library/HobLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PcdLib.h>
 #include <Library/PrintLib.h>
 #include <Library/TimerLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiDriverEntryPoint.h>
+#include <Library/UefiLib.h>                     // NEXT_MEMORY_DESCRIPTOR
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <Protocol/AcpiTable.h>
 #include <Protocol/BlockIo.h>
@@ -69,6 +78,9 @@ STATIC UINTN   mLogLength;
 STATIC UINT32  mTicks;
 STATIC UINT32  mVarWrites;
 STATIC BOOLEAN mHandedOff;
+
+// The stride GetMemoryMap reported for the buffer the map helpers walk.
+STATIC UINTN   mMapDescriptorSize;
 
 STATIC
 VOID
@@ -108,6 +120,210 @@ CountHandles (
   }
 
   return Count;
+}
+
+/**
+  The payload handoff, read the way UniXNURamDiskDxe reads it, and written once at entry.
+
+  This is the only link in the kernel chain the trace can prove by itself. The payload volume is not
+  a partition - UniXNURamDiskDxe turns the boot image's ramdisk, whose address the applied device
+  tree names in /chosen, into a block device - so no BlockIo or SimpleFileSystem count says the
+  handoff worked. One line does: the device tree SEC received in x0, whether its header still
+  validates, and the initrd range it declares.
+
+  What the live memory map says about a range, in one word.
+
+  This is what the payload's survival turns on, and only the map can answer it: an initrd the map
+  calls EfiConventionalMemory is free memory, and the next allocation overwrites the boot image's
+  ramdisk under UniXNURamDiskDxe's feet. The board's PcdSystemMemorySize is unset - this generation
+  builds its map region by region from MemoryMapLib rather than from one system-memory window - so a
+  PCD range check would say the opposite of the truth. Reading the sources says the risk is low: the
+  only EfiConventionalMemory entries odin publishes are DXE Heap (60 MiB at 0x9b800000) and DBI Dump,
+  which is also why venus carries no "Kernel" reservation and odin copied that. It is still measured
+  and printed, because a run has to prove it rather than inherit it.
+**/
+STATIC
+EFI_MEMORY_DESCRIPTOR *
+MapCapture (
+  OUT UINTN  *Count
+  )
+{
+  EFI_MEMORY_DESCRIPTOR  *Map;
+  EFI_STATUS             Status;
+  UINT32                 Version;
+  UINTN                  Size;
+  UINTN                  DescriptorSize;
+  UINTN                  Key;
+
+  Map            = NULL;
+  Size           = 0;
+  DescriptorSize = 0;
+  Version        = 0;
+  *Count         = 0;
+
+  Status = gBS->GetMemoryMap (&Size, Map, &Key, &DescriptorSize, &Version);
+  if (Status != EFI_BUFFER_TOO_SMALL) {
+    return NULL;
+  }
+
+  // Room for descriptors an allocation between the two calls could add.
+  Size += 4 * DescriptorSize;
+  Map = AllocatePool (Size);
+  if (Map == NULL) {
+    return NULL;
+  }
+
+  Status = gBS->GetMemoryMap (&Size, Map, &Key, &DescriptorSize, &Version);
+  if (EFI_ERROR (Status)) {
+    FreePool (Map);
+    return NULL;
+  }
+
+  mMapDescriptorSize = DescriptorSize;
+  *Count             = Size / DescriptorSize;
+  return Map;
+}
+
+STATIC
+UINT64
+MapConventionalBytes (
+  IN EFI_MEMORY_DESCRIPTOR  *Map,
+  IN UINTN                  Count
+  )
+{
+  UINT64  Bytes;
+  UINTN   Index;
+
+  Bytes = 0;
+  for (Index = 0; Index < Count; Index++) {
+    if (Map->Type == EfiConventionalMemory) {
+      Bytes += Map->NumberOfPages * EFI_PAGE_SIZE;
+    }
+
+    Map = NEXT_MEMORY_DESCRIPTOR (Map, mMapDescriptorSize);
+  }
+
+  return Bytes;
+}
+
+STATIC
+CONST CHAR8 *
+MapRangeState (
+  IN EFI_MEMORY_DESCRIPTOR  *Map,
+  IN UINTN                  Count,
+  IN UINT64                 Start,
+  IN UINT64                 End
+  )
+{
+  UINT64  Base;
+  UINT64  Top;
+  BOOLEAN Free;
+  BOOLEAN Used;
+  UINTN   Index;
+
+  if (End <= Start) {
+    return "none";
+  }
+
+  Free = FALSE;
+  Used = FALSE;
+  for (Index = 0; Index < Count; Index++) {
+    Base = Map->PhysicalStart;
+    Top  = Base + Map->NumberOfPages * EFI_PAGE_SIZE;
+    if ((Start < Top) && (End > Base)) {
+      if (Map->Type == EfiConventionalMemory) {
+        Free = TRUE;
+      } else {
+        Used = TRUE;
+      }
+    }
+
+    Map = NEXT_MEMORY_DESCRIPTOR (Map, mMapDescriptorSize);
+  }
+
+  return Free ? "FREE-MEMORY" : (Used ? "reserved" : "not-in-map");
+}
+
+STATIC
+UINT64
+FdtCells (
+  IN CONST VOID  *Data,
+  IN INT32       Length
+  )
+{
+  if (Length == sizeof (UINT64)) {
+    return Fdt64ToCpu (ReadUnaligned64 ((CONST UINT64 *)Data));
+  }
+
+  return Fdt32ToCpu (ReadUnaligned32 ((CONST UINT32 *)Data));
+}
+
+STATIC
+VOID
+LogFdtHandoff (VOID)
+{
+  EFI_HOB_GUID_TYPE      *Hob;
+  EFI_MEMORY_DESCRIPTOR  *Map;
+  UINTN                  Count;
+  UINT64                 Fdt;
+  UINT64                 FdBase;
+  UINT64                 FdEnd;
+  INT32                  Chosen;
+  CONST VOID             *Prop;
+  INT32                  Length;
+  UINT64                 Start;
+  UINT64                 End;
+
+  Hob = GetFirstGuidHob (&gSiliciumEntryArgHobGuid);
+  if ((Hob == NULL) || (GET_GUID_HOB_DATA_SIZE (Hob) < sizeof (UINT64))) {
+    OdinLog ("fdt handoff: no entry HOB\n");
+    return;
+  }
+
+  Fdt = ReadUnaligned64 ((CONST UINT64 *)GET_GUID_HOB_DATA (Hob));
+  if ((Fdt == 0) || (FdtCheckHeader ((VOID *)(UINTN)Fdt) != 0)) {
+    OdinLog ("fdt handoff: 0x%lx is not a device tree\n", Fdt);
+    return;
+  }
+
+  Start = 0;
+  End   = 0;
+  Chosen = FdtPathOffset ((VOID *)(UINTN)Fdt, "/chosen");
+  if (Chosen >= 0) {
+    Prop = FdtGetProp ((VOID *)(UINTN)Fdt, Chosen, "linux,initrd-start", &Length);
+    if ((Prop != NULL) && ((Length == 4) || (Length == 8))) {
+      Start = FdtCells (Prop, Length);
+      Prop  = FdtGetProp ((VOID *)(UINTN)Fdt, Chosen, "linux,initrd-end", &Length);
+      if ((Prop != NULL) && ((Length == 4) || (Length == 8))) {
+        End = FdtCells (Prop, Length);
+      }
+    }
+  }
+
+  // A ramdisk inside the firmware volume would be overwritten by BootShim's own copy of the FD;
+  // that one range is a real PCD of this module, so it is stated rather than measured.
+  FdBase = FixedPcdGet64 (PcdFdBaseAddress);
+  FdEnd  = FdBase + FixedPcdGet32 (PcdFdSize);
+
+  Count = 0;
+  Map   = MapCapture (&Count);
+
+  OdinLog (
+    "fdt handoff: dtb=0x%lx size=%u chosen=%a initrd=0x%lx-0x%lx map=%a fd=%a\n",
+    Fdt,
+    (UINT32)FdtTotalSize ((VOID *)(UINTN)Fdt),
+    (Chosen >= 0) ? "yes" : "no",
+    Start,
+    End,
+    (Map != NULL) ? MapRangeState (Map, Count, Start, End) : "map-unknown",
+    ((Start < FdEnd) && (End > FdBase)) ? "OVERLAPS" : "clear"
+    );
+
+  if (Map != NULL) {
+    OdinLog ("memory map: %u descriptors, %lu MiB free\n",
+             (UINT32)Count, MapConventionalBytes (Map, Count) / 0x100000);
+    FreePool (Map);
+  }
 }
 
 STATIC
@@ -537,12 +753,12 @@ OdinBringupLogEntry (
 
   mLogLength = AsciiSPrint (
                    mLog, sizeof (mLog),
-                   "odin bringup trace\nbuilt %a %a\nfd=0x%lx+0x%x sysmem=0x%lx+0x%lx\n",
+                   "odin bringup trace\nbuilt %a %a\nfd=0x%lx+0x%x\n",
                    __DATE__, __TIME__,
-                   (UINT64)PcdGet64 (PcdFdBaseAddress), PcdGet32 (PcdFdSize),
-                   (UINT64)PcdGet64 (PcdSystemMemoryBase), (UINT64)PcdGet64 (PcdSystemMemorySize)
+                   (UINT64)FixedPcdGet64 (PcdFdBaseAddress), (UINT64)FixedPcdGet32 (PcdFdSize)
                    );
   AppendStateLine ("entry");
+  LogFdtHandoff ();
   LogVolumeCensus ();
   LogBootOptions ();
   OdinLogFlush ();

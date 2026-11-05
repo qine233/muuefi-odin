@@ -2,9 +2,15 @@
 #  odin bring-up trace driver: writes its own log into the FAT volume the vendor UEFI already
 #  logs to, so a boot that shows nothing on the panel still leaves a readable trace behind.
 #
-#  Dispatched last on purpose. The volume only exists once DiskIo, Partition, UFS and Fat have
-#  run, and those four sit in APRIORI DXE, so this driver is placed after the ordinary DXE
-#  modules in Include/DXE.inc and finds the log volume already mounted.
+#  Dispatched as early as its sink allows. The volume only exists once DiskIo, Partition, UFS and Fat
+#  have run, and those four sit in APRIORI DXE, so this driver is listed in Include/DXE.inc immediately
+#  behind them and carries an APRIORI entry of its own: it finds the log volume mounted and still runs
+#  before anything that could be the next stop. Listing a module only under APRIORI would not ship it -
+#  the FV's content list is DXE.inc.
+#
+#  gSiliciumEntryArgHobGuid comes from the SEC patch in Resources/Patches/Sec-EntryArg.patch, which the
+#  board preflight applies to the firmware checkout before this module builds. It is declared here
+#  because the build should fail on a checkout that never got the handoff, not log `no entry HOB`.
 ##
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -24,17 +30,21 @@
   ArmPkg/ArmPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
 
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
   DebugLib
+  FdtLib
+  HobLib
   MemoryAllocationLib
   PcdLib
   PrintLib
   TimerLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
+  UefiLib
   UefiRuntimeServicesTableLib
 
 [Protocols]
@@ -45,6 +55,7 @@
   gEfiSmbiosProtocolGuid                        ## CONSUMES
 
 [Guids]
+  gSiliciumEntryArgHobGuid                      ## CONSUMES ## HOB
   gEfiEndOfDxeEventGroupGuid                         ## CONSUMES ## Notify
   gEfiEventReadyToBootGuid                      ## CONSUMES ## Notify
   gEfiEventBeforeExitBootServicesGuid           ## CONSUMES ## Notify
@@ -54,12 +65,12 @@
 [FixedPcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString
 
-  # Logged at entry: the trace is read back after a reset, so it has to say which firmware volume
-  # it came from and how much memory the platform handed the DXE phase.
+  # Logged at entry: the trace is read back after a reset, so it has to say which firmware volume it
+  # came from. PcdSystemMemoryBase and PcdSystemMemorySize are deliberately absent - this board does
+  # not set the size, its map is built region by region, so the memory question is answered by
+  # GetMemoryMap at run time instead of by two PCDs that would print zero.
   gArmTokenSpaceGuid.PcdFdBaseAddress
   gArmTokenSpaceGuid.PcdFdSize
-  gArmTokenSpaceGuid.PcdSystemMemoryBase
-  gArmTokenSpaceGuid.PcdSystemMemorySize
 
 [Depex]
   TRUE
