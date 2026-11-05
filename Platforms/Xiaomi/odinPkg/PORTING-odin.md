@@ -41,9 +41,9 @@ Board-specific values that changed from venus:
    volume inside `xbl_a`: 94 AArch64 modules with `.inf` wrappers carrying their stock `FILE_GUID`,
    plus 51 raw files. Every `Binaries/odin` path in `APRIORI.inc` and `DXE.inc` resolves (99
    references). The bytes stay out of Git; see [Firmware-Binaries.md](Firmware-Binaries.md).
-4. **Retail SKU** for `PcdSmbiosSystemRetailSku` (`odin.dsc`): this unit reports
-   `ro.boot.hardware.sku` and `androidboot.hardware.sku` both as `odin`, and its model is
-   `2106118C`, so the value is measured rather than borrowed.
+4. **Retail SKU** for `PcdSmbiosSystemRetailSku` (`odin.dsc`) is filled with `2106118C`, this
+   unit's own `ro.product.model`; `ro.boot.hardware.sku` and `androidboot.hardware.sku` both read
+   `odin`, which is what the board and system model fields already carry.
 5. **Mu-Silicium checkout inputs.** `board.toml` passes this repo as `--uefi`, so the build also
    needs `Resources/Configs/odin.toml` (the `[uefi_fd]` base and size compiled into BootShim and
    checked when the boot image is packed), `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py`

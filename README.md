@@ -74,8 +74,8 @@
 | `Resources/Configs/odin.toml`、`BootShim/`、`mkbootimg.py`、`[firmware] submodules` | Mu-Silicium 检出树，不是板级包 | 本仓只放板级增量 |
 | 零售固件包 URL 与哈希 | 官方发布页 | 写入 `board.toml [firmware.image]` |
 
-`PcdSmbiosSystemRetailSku` 已可填：本机 `ro.boot.hardware.sku` 与 `androidboot.hardware.sku`
-都是 `odin`，机型 `2106118C`。
+`PcdSmbiosSystemRetailSku` 已填 `2106118C`（本机 `ro.product.model`）；本机
+`ro.boot.hardware.sku` 与 `androidboot.hardware.sku` 都是 `odin`。
 
 ## 构建
 

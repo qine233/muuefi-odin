@@ -57,7 +57,8 @@
   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemManufacturer|"Xiaomi"
   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemModel|"Mi MIX 4"
   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel|"odin"
-  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"REQUIRED: ro.product.model"
+  # Measured on the unit this port was prepared against: ro.product.model is 2106118C.
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"2106118C"
   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"odin"
 
   #
