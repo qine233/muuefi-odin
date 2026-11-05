@@ -14,6 +14,8 @@ present; what remains is the unit's own firmware and the panel XML set.
 | `odinPkg/Library/MemoryMapLib/{MemoryMapLib.c,.inf}` | full file, venus map plus the odin splash region and the flagged modem conflict |
 | `odinPkg/Library/ConfigurationMapLib/{ConfigurationMapLib.c,.inf}` | venus's SoC-level entries, with the two odin checks marked inline |
 | `odinPkg/Include/{APRIORI,DXE,RAW}.inc` | driver order and raw-file manifest, paths under `Binaries/odin` |
+| `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py` | vendored byte-for-byte from `UniXNU/uefi-sheng@66421cb7bb5694843aec8de1ca3d1de4c20cca38` (SHA-256 `e3c053fe31bda287…`, `55037fd1a6d6cd86…`), because the checkout layout puts them outside the package |
+| `Resources/Configs/odin.toml` | this board's own `MemoryMapLib` rows for `FD Reserved`/`UEFI FD`, and the highest boot-image header version the bundled `mkbootimg.py` can pack |
 
 Board-specific values that changed from venus:
 
@@ -22,7 +24,7 @@ Board-specific values that changed from venus:
 | `SOC_TYPE` | 0 (SM8350) | **2 (SM8350-AC)** | 888+ is the Plus variant; the mapping is documented in venus.dsc itself |
 | `PcdFrameBufferWidth/Height` | 1440x3200 | **1080x2400** | `display/dsi-panel-k8-42-02-0a-dsc-cmd.dtsi:52-53` |
 | Display reserved region | 0xE2A00000/0x2400000 | **0xEA600000/0x2300000** | `lahaina.dtsi:484-487` |
-| SMBIOS model / retail | Mi 11 / venus | Mi MIX 4 / odin | vendor identity; retail SKU still required |
+| SMBIOS model / retail | Mi 11 / venus | Mi MIX 4 / `2106118C` | this unit's `ro.product.model`; `ro.boot.hardware.sku` and `androidboot.hardware.sku` both read `odin` |
 | Platform name, GUID, output dir, FDF path | venus | odin | new GUID 186335EA-CEB0-4FBC-9604-FE6EDFC62C67 |
 
 ## What still has to land before the first flash
@@ -44,12 +46,18 @@ Board-specific values that changed from venus:
 4. **Retail SKU** for `PcdSmbiosSystemRetailSku` (`odin.dsc`) is filled with `2106118C`, this
    unit's own `ro.product.model`; `ro.boot.hardware.sku` and `androidboot.hardware.sku` both read
    `odin`, which is what the board and system model fields already carry.
-5. **Mu-Silicium checkout inputs.** `board.toml` passes this repo as `--uefi`, so the build also
-   needs `Resources/Configs/odin.toml` (the `[uefi_fd]` base and size compiled into BootShim and
-   checked when the boot image is packed), `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py`
-   and the `[firmware] submodules` and `patches` lists. venus's `venus.toml` is the shape of that
-   file, not its values: this unit's own `boot_a` header is version 3, so its boot-image
-   parameters are not venus's version 1 ones.
+5. **Mu-Silicium checkout inputs.** Done on 2026-11-06. `board.toml` passes this repo as `--uefi`, so
+   the three files outside the package are here: `BootShim/BootShim.S` and
+   `Resources/Scripts/mkbootimg.py`, vendored byte-for-byte from
+   `UniXNU/uefi-sheng@66421cb7bb5694843aec8de1ca3d1de4c20cca38`, and
+   `Resources/Configs/odin.toml` with this board's own `[uefi_fd] base = 0x9FD00000`,
+   `size = 0x00200000` - the two rows `MemoryMapLib` gives for `FD Reserved`/`UEFI FD`, which
+   `bootimg build` then requires the finished FD to match exactly. venus's `venus.toml` was the
+   shape only: this unit's stock `boot_a` header measures version 3, while the bundled `mkbootimg.py`
+   needs a separate `--dtb` for anything above 1, so `header_version = 1` is the highest usable one.
+   `board.toml` now also declares the four submodules, the inherited `Gic-Spurious.patch` and the
+   twelve `PACKAGES_PATH` entries. What is left is placement: a Mu-Silicium checkout around
+   `Platforms/Xiaomi/odinPkg`, then `./unixnu build firmware --uefi ../uefi-odin`.
 6. **`Drivers/` — the touch stack lives in firmware.** The kernel cannot be handed the SE11
    register window through `/arm-io` (the window base aligns down to 16 MiB and must stay
    non-zero, and SE11 is at 0xa8c000), so the FocalTech protocol runs here: reuse `QcomGeniSpi`

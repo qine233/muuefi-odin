@@ -30,7 +30,7 @@ UNIXNU_UEFI=../uefi-odin python3 ../UniXNU-odin/scripts/import-odin-uefi.py --im
 It uses the pinned LongSoft `UEFIExtract` A76 build (SHA-256 `f3c5ca9402df3c14b28242dcd04b527791a12c1c0bf3c1cbbb3d1a0445168ec5`,
 the same build and hash the sheng importer pins), refuses any module that is not AArch64, and
 writes one `.inf` per module with the `FILE_GUID` the stock volume already gives it, so the FDF
-describes this board's firmware rather than a invented one.
+describes this board's firmware rather than an invented one.
 
 ## What is required
 
@@ -40,8 +40,8 @@ describes this board's firmware rather than a invented one.
 | `Binaries/odin/RawFiles/Panel_K8_42_02_0a_amoled_dsc_cmd.xml` | same volume, freeform GUID `6FF4EF1B-166B-4D80-B27D-4A31E6D3B298` | extracted; listed in `Include/RAW.inc` under `USE_CUSTOM_DISPLAY_DRIVER` |
 | `Binaries/odin/RawFiles/{uefipil,QcomChargerCfg,SecParti}.cfg`, `BATTERY.PROVISION` | same volume; GUIDs identical to the venus package's `RAW.inc` | extracted and listed |
 | `odin/DSDT.aml` | this unit's running firmware, not the volume | still open; see [ACPI/README.md](../../ACPI/README.md) |
-| Mu-Silicium checkout inputs: `Resources/Configs/odin.toml`, `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py`, `[firmware] submodules` and `patches` | the Mu tree this package is placed into | still open; `board.toml` treats this repo as the checkout root, so the build needs those beside it |
-| partition images for `bootimg` assembly | the retail fastboot package | `board.toml` `[firmware.image]` stays unset until the URL and hashes are recorded |
+| Mu-Silicium checkout inputs: `Resources/Configs/odin.toml`, `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py`, `[firmware] submodules` and `patches` | the Mu tree this package is placed into | written: the first two code files are vendored byte-for-byte from `UniXNU/uefi-sheng@66421cb7bb5694843aec8de1ca3d1de4c20cca38` (`e3c053fe…`, `55037fd1…`), `odin.toml` carries this board's own `0x9FD00000 / 0x200000`, and `board.toml` declares the four submodules, the inherited `Gic-Spurious.patch` and twelve package paths. Only the Mu tree itself still has to be placed around `Platforms/Xiaomi/odinPkg` |
+| partition images for `bootimg` assembly | the retail fastboot package | `scripts/download-odin-firmware.py` and `scripts/extract-odin-firmware.py` implement the documented download/extract/delete half; `[firmware.image]` stays unset until a URL and MD5 are confirmed, and both scripts report that and skip while `facts/` already matches `proprietary-files.txt` |
 
 Keep all of it out of any repository. The extraction is done against a device you own; the
 result is used to build firmware for that device, and redistribution of the vendor binaries is

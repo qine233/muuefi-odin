@@ -1,0 +1,42 @@
+#
+# Boot Shim Configs
+#
+[boot_shim]
+requires_kernel_header = true
+
+#
+# UEFI FD Configs
+#
+# The region this board's own memory map already publishes:
+# Platforms/Xiaomi/odinPkg/Library/MemoryMapLib/MemoryMapLib.c lists
+#   {"FD Reserved", 0x9FC00000, 0x00100000}, {"UEFI FD", 0x9FD00000, 0x00200000},
+#   {"SEC Heap",    0x9FF00000, 0x0008C000}
+# so the base is aligned to the neighbour below it and the size ends exactly where the SEC heap
+# starts. `./unixnu bootimg` refuses a firmware volume whose byte length differs from `size`, so
+# the EDK II build must keep FD_SIZE at 0x200000.
+#
+[uefi_fd]
+base = 0x9FD00000
+size = 0x00200000
+
+#
+# Android Boot Image Kernel Configs
+#
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = true
+
+#
+# Android Boot Image Configs
+#
+# header_version 1, the value the same-SoC venus board ships. The pipeline puts the device tree
+# *after* the gzip stream inside the kernel payload, and the bundled mkbootimg requires a separate
+# --dtb for v2 and above (Resources/Scripts/mkbootimg.py, "if args.header_version > 1"), so v2+ is
+# not usable here. This unit's stock boot_a is a v3 image - measured, recorded in the device
+# repository's FACTS.md - and the boot image this port produces is a one-shot `fastboot boot`
+# payload, not a partition write, so its header is the pipeline's own choice.
+# base, kernel_offset, tags_offset and pagesize come from the driver's defaults (0, 0x8000,
+# 0x1e00000, 4096); board.toml [bootimg.image] overrides them per device if a run disagrees.
+#
+[boot_image]
+header_version = 1
