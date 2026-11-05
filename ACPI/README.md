@@ -48,6 +48,24 @@ find /mnt -name '*.img' | xargs -I{} fdump -i {} -o fv.bin
  UEFITool_NE2_AE64 -x fv.bin                # locate the DSDT file (GUID 416D6574-...A5C4)
 ```
 
+## What this unit rules out (measured 2026-11-06)
+
+Route 1 is not available on odin, and route 2 as written is not either:
+
+| Check | Result |
+| --- | --- |
+| `ls /sys/firmware/acpi/tables` from a root adb (one-shot TWRP boot) | `No such file or directory`; `/sys/firmware` has only `devicetree` and `fdt` |
+| vendor boot mode | device-tree boot: `androidboot.dtbo_idx=26`, `androidboot.dtb_idx=0` in the real `bootargs` |
+| `xbl_a` (8 MiB, sha256 `14ef0bd6...`) for ACPI signatures `DSDT`, `APIC`, `FACP`, `GTDT`, `IORT`, `MCFG`, `PPTT`, `DBG2` | zero occurrences of each; the volume has no ACPI table at all |
+| partitions named `sdt`, `acpi`, `toolsfv` | none exist in this board's GPT |
+
+So the shipped firmware is a DT-only Android boot: it never produces a DSDT to dump. The table has
+to be **authored for odin from this unit's own applied device tree** (`facts/odin-fdt.dts`, read
+off the running board), starting from the published `DSDT_Minimal.asl` and adding the peripherals
+odin actually has - the same construction the sibling boards used before their dumps existed. That
+changes the boundary statement above: the DSDT is board description this port writes, not a vendor
+blob it extracts, which is also why nothing about it may be copied from venus.
+
 Then decompile it for review and keep both files, the way the sibling device does:
 
 ```sh
