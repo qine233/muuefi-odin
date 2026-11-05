@@ -1,0 +1,65 @@
+## @file
+#  odin bring-up trace driver: writes its own log into the FAT volume the vendor UEFI already
+#  logs to, so a boot that shows nothing on the panel still leaves a readable trace behind.
+#
+#  Dispatched last on purpose. The volume only exists once DiskIo, Partition, UFS and Fat have
+#  run, and those four sit in APRIORI DXE, so this driver is placed after the ordinary DXE
+#  modules in Include/DXE.inc and finds the log volume already mounted.
+##
+# SPDX-License-Identifier: BSD-3-Clause
+#
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = OdinBringupLog
+  FILE_GUID                      = 6E2F6B4E-9E1D-4F2A-8F3C-0A71D6C4B159
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = OdinBringupLogEntry
+
+[Sources]
+  OdinBringupLog.c
+
+[Packages]
+  ArmPkg/ArmPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  PcdLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid                     ## CONSUMES
+  gEfiBlockIoProtocolGuid                       ## CONSUMES
+  gEfiGraphicsOutputProtocolGuid                ## CONSUMES
+  gEfiSimpleFileSystemProtocolGuid              ## CONSUMES
+  gEfiSmbiosProtocolGuid                        ## CONSUMES
+
+[Guids]
+  gEfiEndOfDxeEventGroupGuid                         ## CONSUMES ## Notify
+  gEfiEventReadyToBootGuid                      ## CONSUMES ## Notify
+  gEfiEventBeforeExitBootServicesGuid           ## CONSUMES ## Notify
+  gEfiFileSystemInfoGuid                        ## CONSUMES ## GUID
+  gEfiGlobalVariableGuid                      ## CONSUMES
+
+[FixedPcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString
+
+  # Logged at entry: the trace is read back after a reset, so it has to say which firmware volume
+  # it came from and how much memory the platform handed the DXE phase.
+  gArmTokenSpaceGuid.PcdFdBaseAddress
+  gArmTokenSpaceGuid.PcdFdSize
+  gArmTokenSpaceGuid.PcdSystemMemoryBase
+  gArmTokenSpaceGuid.PcdSystemMemorySize
+
+[Depex]
+  TRUE

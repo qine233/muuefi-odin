@@ -93,3 +93,8 @@
   # ACPI Tables
   #
   odin/AcpiTables.inf
+
+  #
+  # Bring-up trace (see Drivers/OdinBringupLog/OdinBringupLog.c for what it writes and why).
+  #
+  odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf

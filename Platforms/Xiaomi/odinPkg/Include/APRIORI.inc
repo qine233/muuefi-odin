@@ -43,6 +43,13 @@ APRIORI DXE {
 
   INF FatPkg/EnhancedFatDxe/Fat.inf
 
+  # odin's own bring-up trace, dispatched at the earliest point where its sink can exist: the log it
+  # writes is a file, and the four drivers that make that file possible - DiskIo, Partition, UFSDxe
+  # and Fat - are the APRIORI entries immediately above. Everything the firmware does after here is
+  # recorded, and the absence of the file localises a stop to the storage stack itself.
+  # See Drivers/OdinBringupLog/OdinBringupLog.c for what each line of the trace means.
+  INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
+
   INF Binaries/odin/QcomPkg/Drivers/TzDxe/TzDxeLA.inf
 
   INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
