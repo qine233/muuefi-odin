@@ -20,7 +20,7 @@
 | `Platforms/Xiaomi/odinPkg/DeviceBuild.py` | 完成（venus 机械改名，无其他改动） |
 | `Platforms/Xiaomi/odinPkg/Library/MemoryMapLib/` | 完成 |
 | `Platforms/Xiaomi/odinPkg/Library/ConfigurationMapLib/` | 完成（两处板级取值待复核） |
-| `Platforms/Xiaomi/odinPkg/Include/{APRIORI,DXE,RAW}.inc` | 完成（路径指向 `Binaries/odin`） |
+| `Platforms/Xiaomi/odinPkg/Include/{APRIORI,DXE,RAW}.inc` | 完成（99 个 `Binaries/odin` 路径全部命中生成树） |
 | `ACPI/Platforms/Xiaomi/odin/AcpiTables.inf` | 完成 |
 | `Platforms/Xiaomi/odinPkg/PORTING-odin.md` | 与 venus 的差异清单 |
 | `Platforms/Xiaomi/odinPkg/Firmware-Binaries.md` | `Binaries/odin` 的边界与来源 |
@@ -32,11 +32,11 @@
 | 项 | venus | odin | 来源 |
 | --- | --- | --- | --- |
 | `SOC_TYPE` | 0 | 2（SM8350-AC） | `venus.dsc` 注释 |
-| 面板 | 1440x3200 | 1080x2400 | `dsi-panel-k8-42-02-0a-dsc-cmd.dtsi:52-53` |
+| 面板 | 1440x3200 | 1080x2400 | 本机 `xbl_a` 卷内 `Panel_K8_42_02_0a_amoled_dsc_cmd.xml` |
 | 显示保留区 | `0xE2A00000/0x2400000` | `0xEA600000/0x2300000` | `lahaina.dtsi:484-487` |
 | SMBIOS | Mi 11 / venus | Mi MIX 4 / odin | 厂商身份 |
 | 平台 GUID | `03624C85-…` | `186335EA-…` | 本包 |
-| 自定义显示驱动 | 0 | 0（面板 XML 未生成） | 见 PORTING |
+| 自定义显示驱动 | 0 | 0（与 venus 一致，走固件 GOP） | 见 PORTING |
 
 ## 依赖的板级事实
 
@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | SoC | SM8350-AC，8 核，亲和 `0x0..0x700` | `lahaina.dtsi:63-207` |
 | DRAM 基址 | `0x80000000`（HYP 保留区同址） | `lahaina.dtsi:298-300` |
-| 面板 | 1080x2400，DSC 1.1，命令模式，60/90/120 Hz | 面板 dtsi |
+| 面板 | 1080x2400，DSC 1.1 slice 1080x12、1 片/包，命令模式，60/90/120 Hz | 本机卷内 Panel_K8 XML + 实机设备树 |
 | 连续 splash | `0xEA600000/0x2300000` | `lahaina.dtsi:484-487` |
 | UFS 主机 | `0x1d84000` + ICE `0x1d88000` + HWKM `0x1d90000` | `lahaina.dtsi:3038-3043` |
 | 触摸总线 | FocalTech on GENI SE11，`0xa8c000/0x4000`，GIC_SPI 356 | `lahaina-qupv3.dtsi:570-589` |
@@ -55,15 +55,27 @@
 [UniXNU-sm8350-common/dts/sm8350.dtsi](https://github.com/qine233/UniXNU-sm8350-common/blob/main/dts/sm8350.dtsi)，
 板级记录是 [UniXNU-odin/FACTS.md](https://github.com/qine233/UniXNU-odin/blob/main/FACTS.md)。
 
+## 已提取的本机输入（2026-11-06）
+
+| 输入 | 来源 | 条目 |
+| --- | --- | --- |
+| `Binaries/odin/**` | 本机 `xbl_a` 内 0x93000 处 2564096 B 的 EDK II 卷 | 94 个 AArch64 模块 + 51 个 raw 文件 |
+| `Binaries/odin/RawFiles/Panel_K8_42_02_0a_amoled_dsc_cmd.xml` | 同卷 freeform，GUID `6FF4EF1B-…B298` | `RAW.inc` 已登记 |
+| `uefipil.cfg` / `QcomChargerCfg.cfg` / `BATTERY.PROVISION` / `SecParti.cfg` | 同卷，GUID 与 venus 包逐字节一致 | `RAW.inc` 已登记 |
+| 提取方式 | `UNIXNU_UEFI=../uefi-odin python3 ../UniXNU-odin/scripts/import-odin-uefi.py` | 只读，产物不入库 |
+
+`ABL` 里没有 DXE 驱动：`abl_a` 的单一卷只有一个 LZMA 的 `LinuxLoader`。
+
 ## 仍需的本机输入
 
 | 输入 | 来源 | 不入库的原因 |
 | --- | --- | --- |
-| `Binaries/odin/QcomPkg/Drivers/*` | 本机 stock UEFI/FV | 厂商二进制不可再分发 |
 | `odin/DSDT.aml` + `Decompiled/DSDT.dsl` | 本机固件或 `/sys/firmware/acpi/tables` | 单机固件产物 |
-| `Binaries/odin/RawFiles/Panel_k8_42_02_0a_dsc_*.xml` | 由面板描述生成 | 依赖厂商面板数据 |
-| `PcdSmbiosSystemRetailSku` | `ro.boot.hardware.sku` | 每 SKU 不同 |
+| `Resources/Configs/odin.toml`、`BootShim/`、`mkbootimg.py`、`[firmware] submodules` | Mu-Silicium 检出树，不是板级包 | 本仓只放板级增量 |
 | 零售固件包 URL 与哈希 | 官方发布页 | 写入 `board.toml [firmware.image]` |
+
+`PcdSmbiosSystemRetailSku` 已可填：本机 `ro.boot.hardware.sku` 与 `androidboot.hardware.sku`
+都是 `odin`，机型 `2106118C`。
 
 ## 构建
 

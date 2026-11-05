@@ -23,8 +23,9 @@
   SKUID_IDENTIFIER               = DEFAULT
   FLASH_DEFINITION               = odinPkg/odin.fdf
 
-  # Panel XML blobs are not extracted yet, so keep the shared display driver.
-  # See PORTING-odin.md item 4 for what has to land before this can be set to 1.
+  # The vendor DisplayDxe and this board's Panel_K8 description are both extracted now, but the
+  # shared driver stays selected because that is what venus.dsc ships and what the first boot is
+  # planned against: firmware GOP, then SimpleFbDxe. Flip to 1 to exercise the vendor driver.
   USE_CUSTOM_DISPLAY_DRIVER      = 0
 
   #

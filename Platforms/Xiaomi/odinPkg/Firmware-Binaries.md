@@ -8,22 +8,57 @@ This is the same shape every other package in the tree has (venus ships `Binarie
 ships `Binaries/sheng`), so it is not a gap in this port: it is the boundary between describing a
 board and owning its vendor firmware.
 
+## Where the volume actually is on odin
+
+The UEFI is in `xbl`, not `abl`. `abl_a` is 2 MiB whose single firmware volume carries one
+LZMA-compressed `LinuxLoader` and no DXE driver at all; `xbl_a` is 8 MiB and holds one EDK II
+FFS2 volume at offset 0x93000, 2564096 bytes, containing the SEC core, the DXE core, two nested
+volumes (GUID-defined sections compressed with gzip under GUID `e91f301d-79be-5343-91c2-d23bc959ae0c`),
+91 DXE drivers and 51 freeform files.
+
+The device repository's `scripts/import-odin-uefi.py` does the extraction, against an image you
+dumped read-only from your own unit:
+
+```sh
+adb exec-out 'dd if=/dev/block/by-name/xbl_a bs=1048576 2>/dev/null' > facts/xbl_a.img
+UNIXNU_UEFI=../uefi-odin python3 ../UniXNU-odin/scripts/import-odin-uefi.py --image facts/xbl_a.img
+# import: firmware volume at 0x93000, 2564096 bytes -> build/odin-uefi/uefi.fv
+# import: 94 AArch64 modules; 51 raw files
+# Binaries/odin <- build/odin-uefi/Binaries/odin
+```
+
+It uses the pinned LongSoft `UEFIExtract` A76 build (SHA-256 `f3c5ca9402df3c14b28242dcd04b527791a12c1c0bf3c1cbbb3d1a0445168ec5`,
+the same build and hash the sheng importer pins), refuses any module that is not AArch64, and
+writes one `.inf` per module with the `FILE_GUID` the stock volume already gives it, so the FDF
+describes this board's firmware rather than a invented one.
+
 ## What is required
 
-| Item | Where it comes from | Notes |
+| Item | Where it comes from | Status |
 | --- | --- | --- |
-| `Binaries/odin/QcomPkg/Drivers/*.inf` (Env, Smem, DALSYS, HWIO, ChipInfo, PlatformInfo, ProjectInfo, HALIOMMU, ULog, CmdDb, PwrUtils, Npa, Rpmh, Vcs, Clock, ICB, ShmBridgeLA, ScmLA, TLMM, I2C, ...) | extracted from MIX 4's stock UEFI/FV | the list above is quoted from the venus package's APRIORI ordering, which this port renamed; the real set is whatever odin's own firmware volume contains |
-| `Binaries/odin/RawFiles/*.xml` | generated from the vendor panel description | see `Include/RAW.inc` for the verified values |
+| `Binaries/odin/{QcomPkg,MdeModulePkg,ArmPkg,EmbeddedPkg,FatPkg,MiPkg}/**/*.inf` + `.efi` | the volume in `xbl_a`, via `import-odin-uefi.py` | generated: 94 modules, and all 99 `Binaries/odin` references in `DXE.inc` and `APRIORI.inc` resolve |
+| `Binaries/odin/RawFiles/Panel_K8_42_02_0a_amoled_dsc_cmd.xml` | same volume, freeform GUID `6FF4EF1B-166B-4D80-B27D-4A31E6D3B298` | extracted; listed in `Include/RAW.inc` under `USE_CUSTOM_DISPLAY_DRIVER` |
+| `Binaries/odin/RawFiles/{uefipil,QcomChargerCfg,SecParti}.cfg`, `BATTERY.PROVISION` | same volume; GUIDs identical to the venus package's `RAW.inc` | extracted and listed |
+| `odin/DSDT.aml` | this unit's running firmware, not the volume | still open; see [ACPI/README.md](../../ACPI/README.md) |
+| Mu-Silicium checkout inputs: `Resources/Configs/odin.toml`, `BootShim/BootShim.S`, `Resources/Scripts/mkbootimg.py`, `[firmware] submodules` and `patches` | the Mu tree this package is placed into | still open; `board.toml` treats this repo as the checkout root, so the build needs those beside it |
 | partition images for `bootimg` assembly | the retail fastboot package | `board.toml` `[firmware.image]` stays unset until the URL and hashes are recorded |
 
 Keep all of it out of any repository. The extraction is done against a device you own; the
 result is used to build firmware for that device, and redistribution of the vendor binaries is
-not permitted by their licence — the same position the base tree takes.
+not permitted by their licence — the same position the base tree takes. `/Binaries/` is ignored.
+
+## Two descriptions of the same panel
+
+`xbl_a` carries two k8 panel descriptions. The freeform file inside the volume — the one
+`DisplayDxe` reads, and the one `RAW.inc` points at — agrees with this board's applied device
+tree: 1080x2400, vertical porch 2000/2704/2 at 60 Hz, DSC 1.1 slice 1080x12, one slice per
+packet, profile 8, 1100000000 bit-clock, 4 lanes. A second, single-line copy sits in the ELF's
+data area with slice height 40, profile 4 and porches 20/8, matching no odin timing. The volume
+copy is authoritative.
 
 ## Consequence for this port
 
 Everything that does not need those binaries is written and checked here: the DSC values, the
-memory map, the configuration map, the build settings, and the panel facts. Firmware compilation
-and first boot stay blocked until this directory exists, so the next engineering effort is
-better spent on the operating-system side (`UFS transport`, `Sm8350Platform`, the HID front end),
-none of which depends on it.
+memory map, the configuration map, the build settings, and the panel facts. What is left before a
+firmware image exists is the Mu-Silicium checkout around this package, the DSDT from this unit,
+and the pinned retail archive that lets an unattended run fetch the inputs by itself.
