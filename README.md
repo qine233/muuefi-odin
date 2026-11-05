@@ -1,66 +1,90 @@
 # uefi-odin
 
-UEFI firmware platform package for the **Xiaomi Mi MIX 4** (`odin`, SM8350-AC / Snapdragon
-888+), for the [UniXNU](https://unixnu.com) stack. It is a board package that lives inside a
-checkout of the Mu-Silicium based firmware tree (`uefi-sheng` layout: `Mu_Basecore`, `Silicon/
-Qualcomm`, `Silicon/Silicium`, `BootShim`, `build_uefi.py`), adding one platform:
+小米 MIX 4（`odin`，SM8350-AC / 骁龙 888+）的 UEFI 固件平台包，供 [UniXNU](https://unixnu.com)
+栈使用。它是 Mu-Silicium 固件树（`uefi-sheng` 布局）里的一个板级包，不单独编译。
 
-```
-Platforms/Xiaomi/odinPkg/
-  odin.dsc
-  odin.fdf                 (delta from venusPkg/venus.fdf, see PORTING-odin.md)
-  DeviceBuild.py           (delta from venusPkg/DeviceBuild.py)
-  PORTING-odin.md          (what changed from venus, and what is still missing)
-  Include/
-  Library/MemoryMapLib/    (complete, written)
-  Library/ConfigurationMapLib/  (delta described in PORTING-odin.md)
-```
+| 项 | 值 |
+| --- | --- |
+| 基线 | `venusPkg`（Mi 11，同为 SM8350） |
+| SoC 类型 | `SOC_TYPE = 2`（SM8350-AC） |
+| 平台 GUID | `186335EA-CEB0-4FBC-9604-FE6EDFC62C67` |
+| 输出 | `Build/odinPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd` |
+| 对应设备仓库 | [UniXNU-odin](https://github.com/qine233/UniXNU-odin) |
 
-## Why venus is the base
+## 包结构
 
-Mi 11 (`venus`) is SM8350 and already has a working platform package upstream: same
-`LahainaPkg/LahainaPkg.dsc.inc`, same register map, same PEI layout. Mi MIX 4 is the
-SM8350-**AC** variant, so `SOC_TYPE = 2`, and only the panel geometry, the display reservation,
-the SMBIOS strings and the touch stack are board-specific. Those differences, each with its
-vendor source citation, are listed in `Platforms/Xiaomi/odinPkg/PORTING-odin.md`.
+| 文件 | 状态 |
+| --- | --- |
+| `Platforms/Xiaomi/odinPkg/odin.dsc` | 完成 |
+| `Platforms/Xiaomi/odinPkg/odin.fdf` | 完成（与 venus 仅差包名与 ACPI 表名） |
+| `Platforms/Xiaomi/odinPkg/DeviceBuild.py` | 完成（venus 机械改名，无其他改动） |
+| `Platforms/Xiaomi/odinPkg/Library/MemoryMapLib/` | 完成 |
+| `Platforms/Xiaomi/odinPkg/Library/ConfigurationMapLib/` | 完成（两处板级取值待复核） |
+| `Platforms/Xiaomi/odinPkg/Include/{APRIORI,DXE,RAW}.inc` | 完成（路径指向 `Binaries/odin`） |
+| `ACPI/Platforms/Xiaomi/odin/AcpiTables.inf` | 完成 |
+| `Platforms/Xiaomi/odinPkg/PORTING-odin.md` | 与 venus 的差异清单 |
+| `Platforms/Xiaomi/odinPkg/Firmware-Binaries.md` | `Binaries/odin` 的边界与来源 |
 
-## Board facts this package depends on
+`venusPkg/venus.dec` 在上游本身是空文件，本包也不需要 `.dec`。
 
-| Fact | Value | Quoted from |
+## 与 venus 的差异
+
+| 项 | venus | odin | 来源 |
+| --- | --- | --- | --- |
+| `SOC_TYPE` | 0 | 2（SM8350-AC） | `venus.dsc` 注释 |
+| 面板 | 1440x3200 | 1080x2400 | `dsi-panel-k8-42-02-0a-dsc-cmd.dtsi:52-53` |
+| 显示保留区 | `0xE2A00000/0x2400000` | `0xEA600000/0x2300000` | `lahaina.dtsi:484-487` |
+| SMBIOS | Mi 11 / venus | Mi MIX 4 / odin | 厂商身份 |
+| 平台 GUID | `03624C85-…` | `186335EA-…` | 本包 |
+| 自定义显示驱动 | 0 | 0（面板 XML 未生成） | 见 PORTING |
+
+## 依赖的板级事实
+
+| 事实 | 值 | 来源 |
 | --- | --- | --- |
-| SoC | SM8350-AC, 8 cores, affinity 0x0..0x700 | `lahaina.dtsi:63-207` |
-| DRAM base | 0x80000000 (HYP reservation at the same address) | `lahaina.dtsi:298-300` |
-| Panel | 1080x2400, DSC 1.1, command mode, 60/90/120 Hz | `display/dsi-panel-k8-42-02-0a-dsc-cmd.dtsi:52-60,244-251` |
-| Continuous splash | 0xea600000 size 0x2300000 (three RGBA frames fit) | `lahaina.dtsi:484-487` |
-| UFS host | 0x1d84000 plus ICE 0x1d88000 and HWKM 0x1d90000 | `lahaina.dtsi:3038-3043` |
-| Touch bus | FocalTech on GENI SE11 SPI, 0xa8c000/0x4000, GIC_SPI 356 | `lahaina-qupv3.dtsi:570-589`, `odin-sm8350.dtsi:81-112` |
-| GPU | Adreno 660, chipid 0x06060000, GMU at 0x3d6a000, ZAP `a660_zap` | `lahaina-gpu.dtsi` |
+| SoC | SM8350-AC，8 核，亲和 `0x0..0x700` | `lahaina.dtsi:63-207` |
+| DRAM 基址 | `0x80000000`（HYP 保留区同址） | `lahaina.dtsi:298-300` |
+| 面板 | 1080x2400，DSC 1.1，命令模式，60/90/120 Hz | 面板 dtsi |
+| 连续 splash | `0xEA600000/0x2300000` | `lahaina.dtsi:484-487` |
+| UFS 主机 | `0x1d84000` + ICE `0x1d88000` + HWKM `0x1d90000` | `lahaina.dtsi:3038-3043` |
+| 触摸总线 | FocalTech on GENI SE11，`0xa8c000/0x4000`，GIC_SPI 356 | `lahaina-qupv3.dtsi:570-589` |
+| GPU | Adreno 660，chipid `0x06060000`，GMU `0x3d6a000` | `lahaina-gpu.dtsi` |
 | Wi-Fi | `qcom,cnss-qca6490` on PCIe0 | `lahaina.dtsi:4994-5026` |
 
-The matching device-side description is
-[`UniXNU-sm8350-common/dts/sm8350.dtsi`](../UniXNU-sm8350-common/dts/sm8350.dtsi) and the board
-record is [`UniXNU-odin/FACTS.md`](../UniXNU-odin/FACTS.md). Keep the three in step: the memory
-map, the ADT arm-io window and the ACPI tables describe the same hardware and drift is the most
-likely source of a silent failure.
+设备侧同源描述是
+[UniXNU-sm8350-common/dts/sm8350.dtsi](https://github.com/qine233/UniXNU-sm8350-common/blob/main/dts/sm8350.dtsi)，
+板级记录是 [UniXNU-odin/FACTS.md](https://github.com/qine233/UniXNU-odin/blob/main/FACTS.md)。
 
-## Build
+## 仍需的本机输入
 
-From a base firmware checkout that has this directory as `Platforms/Xiaomi/odinPkg`:
+| 输入 | 来源 | 不入库的原因 |
+| --- | --- | --- |
+| `Binaries/odin/QcomPkg/Drivers/*` | 本机 stock UEFI/FV | 厂商二进制不可再分发 |
+| `odin/DSDT.aml` + `Decompiled/DSDT.dsl` | 本机固件或 `/sys/firmware/acpi/tables` | 单机固件产物 |
+| `Binaries/odin/RawFiles/Panel_k8_42_02_0a_dsc_*.xml` | 由面板描述生成 | 依赖厂商面板数据 |
+| `PcdSmbiosSystemRetailSku` | `ro.boot.hardware.sku` | 每 SKU 不同 |
+| 零售固件包 URL 与哈希 | 官方发布页 | 写入 `board.toml [firmware.image]` |
 
-```sh
-python3 setup_env.sh
-python3 build_uefi.py -p odinPkg -t RELEASE     # exact flags: confirm against the base repo
-```
+## 构建
 
-The output consumed by UniXNU is `Build/odinPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd`, which is
-what `board.toml` `[firmware] fd` points at. Flashing and bring-up are covered by the UniXNU
-docs ([firmware integration](https://unixnu.com/porting/uefi-firmware),
-[bring-up](https://unixnu.com/porting/bring-up)) and must not be attempted before the blockers
-listed in `PORTING-odin.md` are closed.
+| 步骤 | 命令 | 前置 |
+| --- | --- | --- |
+| 准备环境 | `python3 setup_env.sh` | 固件树检出完整，子模块就位 |
+| 编译 | `python3 build_uefi.py -p odinPkg -t RELEASE` | `Binaries/odin/` 与 `odin/DSDT.aml` 已放入 |
+| 取产物 | `Build/odinPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd` | 成功编译 |
 
-## Status
+`odin.fdf` 的 `FD_BASE`、`FD_SIZE`、`FD_BLOCKS` 来自基线仓库的 lahaina SoC 配置，板级不覆盖。
 
-Platform package authored for the parts that are evidenced. Not yet buildable: `odin.fdf`,
-`DeviceBuild.py` and `ConfigurationMapLib` are described as deltas rather than copied blind, the
-panel XML set does not exist yet, and the modem PIL reservation conflict is unresolved. Nothing
-here has been compiled or flashed.
+## 状态
+
+| 检查 | 结果 |
+| --- | --- |
+| 源文件齐全 | 是（`.dsc/.fdf/DeviceBuild.py/MemoryMapLib/ConfigurationMapLib/Include/ACPI`） |
+| 相对 venus 的差异 | 已逐项列出并引用来源 |
+| 与 ADT / 设备树一致 | 已用 ACPI 交叉核对（UFS、SMMU、UART、mdss、gfx、GPU_CC、GENI） |
+| 实际编译 | 未进行 |
+| 实机刷写 | 未进行 |
+
+阻塞项与差异细节见
+[PORTING-odin.md](Platforms/Xiaomi/odinPkg/PORTING-odin.md)，二进制边界见
+[Firmware-Binaries.md](Platforms/Xiaomi/odinPkg/Firmware-Binaries.md)。

@@ -1,15 +1,19 @@
 # odin delta against the venus port
 
 Mi MIX 4 (`odin`) and Mi 11 (`venus`) share the SM8350 family, so venus is the base and this
-file lists only what differs and what is still missing. The `.dsc` and `MemoryMapLib` here are
-complete; the remaining files are described as exact deltas rather than invented.
+file lists only what differs and what is still missing. Every file the base checkout needs is
+present; what remains is the unit's own firmware and the panel XML set.
 
 ## Already written here
 
 | File | Basis |
 | --- | --- |
 | `odinPkg/odin.dsc` | full file, modelled on `venusPkg/venus.dsc`, with odin values |
+| `odinPkg/odin.fdf` | `venusPkg/venus.fdf` with only the package and ACPI names changed |
+| `odinPkg/DeviceBuild.py` | `venusPkg/DeviceBuild.py` with every `venus` renamed to `odin`; no other change |
 | `odinPkg/Library/MemoryMapLib/{MemoryMapLib.c,.inf}` | full file, venus map plus the odin splash region and the flagged modem conflict |
+| `odinPkg/Library/ConfigurationMapLib/{ConfigurationMapLib.c,.inf}` | venus's SoC-level entries, with the two odin checks marked inline |
+| `odinPkg/Include/{APRIORI,DXE,RAW}.inc` | driver order and raw-file manifest, paths under `Binaries/odin` |
 
 Board-specific values that changed from venus:
 
@@ -21,36 +25,25 @@ Board-specific values that changed from venus:
 | SMBIOS model / retail | Mi 11 / venus | Mi MIX 4 / odin | vendor identity; retail SKU still required |
 | Platform name, GUID, output dir, FDF path | venus | odin | new GUID 186335EA-CEB0-4FBC-9604-FE6EDFC62C67 |
 
-## Deltas that must be applied in the base checkout (not written blind)
+## What still has to land before the first flash
 
-These files were read only partially, so copying them here would be guesswork. Each item says
-what to change once the file is in front of you.
-
-1. **`odin.fdf`** — copy `venusPkg/venus.fdf` unchanged except: the FV file entries that point
-   at `Binaries/venus/...` become `Binaries/odin/...`, and `Include/RAW.inc` is included where
-   venus includes it. `FD_BASE`, `FD_SIZE` and `FD_BLOCKS` come from the base repo's SoC config
-   for lahaina; nothing board-specific belongs in them.
-2. **`DeviceBuild.py`** — copy `venusPkg/DeviceBuild.py` and change `CommonPlatform.PackagesSupported`
-   to `("odinPkg")`, the `Scopes` tuple `venus` to `odin`, and any `Binaries/venus` raw-file path.
-   Everything else (submodules, PackagesPath, targets) is SoC-level and stays.
-3. **`Library/ConfigurationMapLib/`** — copy venus's. The entries are SoC-level (IMEM base,
-   dload cookie, core count, UFS IOC, EUD address). Two must be checked against odin before the
-   first boot: the SDCC GPIO config words (odin has no SD slot wired the same way as venus,
-   confirm or set both to the values odin's own pinctrl uses) and `EnableUfsIOC` (odin is UFS 3.1
-   with an ICE window at 0x1d88000, so inline crypto stays enabled only if the keys survive).
-4. **`Include/RAW.inc`** — venus's file lists panel XML blobs by name. odin needs its own
+1. **`Include/RAW.inc` panel XML set.** venus's file lists blobs by name; odin needs its own
    `Panel_k8_42_02_0a_dsc_*.xml` set generated from the vendor panel description before
-   `USE_CUSTOM_DISPLAY_DRIVER` can become 1. Until then keep the flag at 0 as set in `odin.dsc`.
+   `USE_CUSTOM_DISPLAY_DRIVER` can become 1. Until then the flag stays 0 as set in `odin.dsc`.
    Known panel facts for that generation step, all quoted: DSC 1.1, slice 1080x12, 2 slices per
    packet, 10 bpc, 8 bpp output, 24 bpp panel, burst mode, command mode, porches at 60 Hz
    40/20/10/2000/2704/2 with bit-clock 1100000000, 90 Hz and 120 Hz changing only v-back and
    v-front porch, topology 1 1 1, TE on gpio 82, reset on gpio 24, backlight over DCS 0x51 in
    the range 2..4095.
-5. **`odin/AcpiTables.inf`** (referenced from `odin.dsc` `[Components]`) — generate from
-   `Silicium-ACPI/Platforms/Xiaomi`, with the interrupt controller, UFS, GPU/GMU, SMMU, GENI and
-   PCIe descriptions matching `../UniXNU-sm8350-common/dts/sm8350.dtsi`. The ADT side of the same
-   facts is already validated, so keep the two in step and change only one at a time.
-6. **`Drivers/` — the touch stack lives in firmware.** The kernel cannot be handed the SE11
+2. **`odin/AcpiTables.inf`** is written; the table it names, `odin/DSDT.aml`, comes only from this
+   unit. Procedure: [ACPI/README.md](../../ACPI/README.md). The SoC-level tables come from the
+   pinned Silicium-ACPI submodule unchanged.
+3. **`Binaries/odin/`** — the vendor DXE drivers listed by `Include/APRIORI.inc` and `DXE.inc`.
+   Extracted from this unit's stock firmware, never committed: see
+   [Firmware-Binaries.md](Firmware-Binaries.md).
+4. **Retail SKU** for `PcdSmbiosSystemRetailSku` (`odin.dsc`). `ro.boot.hardware.sku` from the
+   device fills it.
+5. **`Drivers/` — the touch stack lives in firmware.** The kernel cannot be handed the SE11
    register window through `/arm-io` (the window base aligns down to 16 MiB and must stay
    non-zero, and SE11 is at 0xa8c000), so the FocalTech protocol runs here: reuse `QcomGeniSpi`
    (`geni_spi_read_info/init/setup/set_clock/transfer`, callbacks `se.rd/wr/delay_us` and the
