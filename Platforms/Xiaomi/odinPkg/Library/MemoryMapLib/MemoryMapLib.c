@@ -1,9 +1,17 @@
 /*
  * odin (SM8350-AC) UEFI memory map.
  *
- * Base: the venus map (same SoC family), copied entry by entry so the shared
- * LahainaPkg PEI/SMEM/IMEM assumptions keep holding. Only entries with an odin
- * citation below were changed. Every region name and range is a handoff contract:
+ * Authority: this unit's own firmware. Every row is checked against the [MemoryMap] section of
+ * RawFiles/uefiplat.cfg as sliced from facts/xbl_a.img, and against the reserved-memory nodes of
+ * this board's device tree cited below. The table started life as the venus map, copied entry by
+ * entry so the shared LahainaPkg PEI/SMEM/IMEM assumptions kept holding - that inheritance is what
+ * left six vendor-reserved regions allocatable here, and the row-by-row comparison under DDR Regions
+ * records each one and what it was worth. Where the two sources disagree the reservation is taken
+ * to be the wider one: Display Reserved keeps uefiplat.cfg's 0x02400000 because the device tree
+ * states 0x02300000 inside it, and TZApps now ends at 0xE2800000, which is both the cfg's
+ * "TZApps Reserved" end and the device tree's removed_mem 0xd8800000 + 0xa000000.
+ * Only entries with an odin citation below were changed by hand; the rest match the cfg.
+ * Every region name and range is a handoff contract:
  * XBL reserves the low DDR window, the Linux side reserves the PIL block, and UEFI
  * must agree with both or the OS loses memory silently.
  *
@@ -38,7 +46,39 @@ gMemoryDescriptor[] = {
   // Name, Address, Length, HobOption, ResourceType, ResourceAttribute, MemoryType, ArmAttribute
 
   // DDR Regions
+  //
+  // These rows are the map this unit's own firmware publishes, not a sibling board's. They were
+  // compared row by row against RawFiles/uefiplat.cfg - the [MemoryMap] section sliced out of
+  // facts/xbl_a.img, sha256 14ef0bd648b68f476a6cc4aed49453e5476c1375017da9e8d2940e03ef225264 - and
+  // every region that cfg reserves and this table did not is now reserved here. What the comparison
+  // found, all of it inherited from venusPkg's table rather than measured here:
+  //
+  //   Axon DMA / BOOT (0x80600000, 0x80700000)   - two 1 MiB regions the audio DSP and ABL use,
+  //       allocatable here.
+  //   CPU Vectors (0x9FF8C000, 1 page)           - the gap between the SEC heap and the MMU page
+  //       tables. EnvDxe and XBLCore look the region up by name and this build says so on the panel:
+  //       "ERROR: CPU Vectors region not present in cfg file !".
+  //   Kernel (0xA0000000, 256 MiB)               - where the vendor map puts the loaded boot image.
+  //       Leaving it unreserved lets the DXE allocator write over our own payload between ABL
+  //       handing off and DarwinBoot reading it.
+  //   Guest VM (0xD0000000, 136 MiB)             - unreserved here, so 136 MiB of hypervisor memory
+  //       was ordinary free RAM.
+  //   TZApps Reserved (0xDA000000, 0x08800000)   - this table stopped 30 MiB short, at 0xE0A00000,
+  //       and then the row below converted 0xE1A00000..0xE2900000 into usable RAM. That range is
+  //       inside secure-world memory: pages handed out from it are written by the TrustZone
+  //       applications underneath whatever driver receives them.
+  //   DBI Dump (0xE9600000, 15 MiB)              - the region on this SoC, listed as NoHob/MMAP_IO;
+  //       the 0xE1A00000 row is venus's and is dropped.
+  //   Display Reserved                           - 0x02400000 here because that is what the vendor
+  //       reserves; lahaina.dtsi:484-487 describes the splash region as 0x02300000, one MiB less, so
+  //       the cfg value is the superset and the frames still fit.
+  //
+  // Rows this table keeps that the cfg does not list - HYP, CPUCP FW, the 0xC5100000 DBI mapping,
+  // QTEE - reserve more than the vendor map, never less, and QTEE's range is what sits between the
+  // Guest VM and TZApps rows.
   {"HYP",               0x80000000, 0x00600000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+  {"Axon DMA",          0x80600000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+  {"BOOT",              0x80700000, 0x00100000, AddMem, MEM_RES, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"AOP CMD DB",        0x80860000, 0x00020000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
   {"XBL Log Buffer",    0x80884000, 0x00010000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"SMEM",              0x80900000, 0x00200000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
@@ -50,19 +90,19 @@ gMemoryDescriptor[] = {
   {"FD Reserved",       0x9FC00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
   {"UEFI FD",           0x9FD00000, 0x00200000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
   {"SEC Heap",          0x9FF00000, 0x0008C000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+  {"CPU Vectors",       0x9FF8C000, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
   {"MMU PageTables",    0x9FF8D000, 0x00003000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"UEFI Stack",        0x9FF90000, 0x00040000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"Log Buffer",        0x9FFF7000, 0x00008000, AddMem, SYS_MEM, SYS_MEM_CAP, RtData, WRITE_BACK_XN},
   {"Info Blk",          0x9FFFF000, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, RtData, WRITE_BACK_XN},
+  {"Kernel",            0xA0000000, 0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"DBI Dump",          0xC5100000, 0x01100000, NoHob,  MMAP_IO, INITIALIZED, Conv,   UNCACHED_UNBUFFERED_XN},
+  {"Guest VM",          0xD0000000, 0x08800000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"QTEE",              0xD8800000, 0x01800000, HobOnlyNoCacheSetting, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
-  {"TZApps",            0xDA000000, 0x06A00000, HobOnlyNoCacheSetting, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
-  {"DBI Dump",          0xE1A00000, 0x00F00000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
+  {"TZApps",            0xDA000000, 0x08800000, HobOnlyNoCacheSetting, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+  {"DBI Dump",          0xE9600000, 0x00F00000, NoHob,  MMAP_IO, INITIALIZED, Conv,   UNCACHED_UNBUFFERED_XN},
 
-  // odin: the continuous splash region is 0xea600000 for 0x2300000 (lahaina.dtsi:484-487),
-  // not the venus value. Three 1080x2400x32 frames fit inside it, which is the budget the
-  // firmware GOP triple buffer may use.
-  {"Display Reserved",  0xEA600000, 0x02300000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+  {"Display Reserved",  0xEA600000, 0x02400000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
 
   // Other Memory Regions
   {"IMEM Base",         0x14680000, 0x00040000, NoHob,  MMAP_IO, INITIALIZED, Conv,   NS_DEVICE},
