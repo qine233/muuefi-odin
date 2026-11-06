@@ -734,25 +734,14 @@ OdinBeforeExitBootServices (
 STATIC
 EFI_STATUS
 RegisterPhase (
-  IN EFI_GUID     *EventGuid,
+  IN EFI_GUID          *EventGuid,
   IN EFI_EVENT_NOTIFY  Notify
   )
 {
-  EFI_EVENT  Event;
-  EFI_STATUS Status;
-
-  Event  = NULL;
-  Status = gBS->CreateEvent (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, Notify, NULL, &Event);
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  Status = gBS->RegisterProtocolNotify (EventGuid, Event, NULL);
-  if (EFI_ERROR (Status)) {
-    gBS->CloseEvent (Event);
-  }
-
-  return Status;
+  // ReadyToBoot, EndOfDxe and BeforeExitBootServices are event groups the core signals with
+  // SignalEvent, not protocols anyone installs, so a RegisterProtocolNotify on them never fires. The
+  // milestones have to be hooked with CreateEventEx on the group GUID instead.
+  return gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, Notify, NULL, EventGuid, NULL);
 }
 
 EFI_STATUS
