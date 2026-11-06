@@ -7,17 +7,18 @@ requires_kernel_header = true
 #
 # UEFI FD Configs
 #
-# The region this board's own memory map already publishes:
-# Platforms/Xiaomi/odinPkg/Library/MemoryMapLib/MemoryMapLib.c lists
-#   {"FD Reserved", 0x9FC00000, 0x00100000}, {"UEFI FD", 0x9FD00000, 0x00200000},
-#   {"SEC Heap",    0x9FF00000, 0x0008C000}
-# so the base is aligned to the neighbour below it and the size ends exactly where the SEC heap
-# starts. `./unixnu bootimg` refuses a firmware volume whose byte length differs from `size`, so
-# the EDK II build must keep FD_SIZE at 0x200000.
+# The region this board's own memory map publishes, per the sha-pinned [MemoryMap] section of
+# RawFiles/uefiplat.cfg and Platforms/Xiaomi/odinPkg/Library/MemoryMapLib/MemoryMapLib.c:
+#   {"ABOOT FV", 0x9FA00000, 0x00200000}, {"UEFI FD", 0x9FC00000, 0x00300000},
+#   {"SEC Heap", 0x9FF00000, 0x0008C000}
+# The vendor SEC image links at base 0x9FC01000, which pins the FD base to 0x9FC00000, and
+# 0x9FC00000 + 0x300000 ends exactly where the SEC heap starts. `./unixnu bootimg` refuses a
+# firmware volume whose byte length differs from `size`, so the EDK II build must keep FD_SIZE at
+# 0x300000.
 #
 [uefi_fd]
-base = 0x9FD00000
-size = 0x00200000
+base = 0x9FC00000
+size = 0x00300000
 
 #
 # Android Boot Image Kernel Configs

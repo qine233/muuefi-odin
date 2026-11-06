@@ -72,6 +72,12 @@ gMemoryDescriptor[] = {
   //   Display Reserved                           - 0x02400000 here because that is what the vendor
   //       reserves; lahaina.dtsi:484-487 describes the splash region as 0x02300000, one MiB less, so
   //       the cfg value is the superset and the frames still fit.
+  //   FV Region / ABOOT FV / UEFI FD             - the firmware-volume rows were inherited from
+  //       venus and are wrong for this board. The cfg reserves "FV Region" at 2 MiB (this table had
+  //       4 MiB), an "ABOOT FV" of 2 MiB at 0x9FA00000 (missing here entirely), and the "UEFI FD" at
+  //       3 MiB starting 0x9FC00000 (this table had 2 MiB at 0x9FD00000). The vendor SEC image links
+  //       at base 0x9FC01000, which pins the FD base to 0x9FC00000, and 0x9FC00000 + 0x300000 ends
+  //       exactly where SEC Heap begins.
   //
   // Rows this table keeps that the cfg does not list - HYP, CPUCP FW, the 0xC5100000 DBI mapping,
   // QTEE - reserve more than the vendor map, never less, and QTEE's range is what sits between the
@@ -86,9 +92,9 @@ gMemoryDescriptor[] = {
   {"PIL Reserved",      0x85200000, 0x16600000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
   {"DXE Heap",          0x9B800000, 0x03C00000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
   {"Sched Heap",        0x9F400000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
-  {"FV Region",         0x9F800000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
-  {"FD Reserved",       0x9FC00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
-  {"UEFI FD",           0x9FD00000, 0x00200000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
+  {"FV Region",         0x9F800000, 0x00200000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+  {"ABOOT FV",          0x9FA00000, 0x00200000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+  {"UEFI FD",           0x9FC00000, 0x00300000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
   {"SEC Heap",          0x9FF00000, 0x0008C000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
   {"CPU Vectors",       0x9FF8C000, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK},
   {"MMU PageTables",    0x9FF8D000, 0x00003000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
