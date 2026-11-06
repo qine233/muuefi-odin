@@ -57,6 +57,18 @@ APRIORI DXE {
   INF Binaries/odin/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/PmicDxe/PmicDxeLa.inf
 
+  # The hardware hard-hang watchdog, disarmed through a TZ SCM call. 2026-11-07: after the memory-map
+  # fix the panel's last "Loading driver" line before the reset became TzDxeLA, a few seconds later,
+  # with no exception dump and no OdinBringupLog tick lines in between - a watchdog bark, not a data
+  # abort and not the 40 s budget reset. The vendor's APRIORI lists QcomWDogDxe
+  # (040E1E61-0AFB-411B-9EC9-00F3FC59CC13) two entries after TzDxeLA and this build had dropped it
+  # entirely, so nothing ever disarmed the TZ watchdog and it barked right where the vendor would have
+  # stopped it. Its depex is empty (TRUE), so it can dispatch here, in front of TzDxeLA, where it must
+  # run to disarm the watchdog before TzDxeLA's slow secure-image load trips it. The Enabled/Disabled
+  # setting is an EFI variable that does not exist yet (VariableRuntimeDxe dispatches later), so it
+  # takes its default path; that path still makes the SCM call, which is the part this boot needs.
+  INF Binaries/odin/QcomPkg/Drivers/QcomWDogDxe/QcomWDogDxe.inf
+
   # Out of APRIORI on 2026-11-07, and this is the placement sheng's working board actually uses:
   # UniXNURamDiskDxe and DarwinBoot appear in its Include/DXE.inc at lines 47 and 50 and in its
   # Include/APRIORI.inc not at all. Listing them here forced both to dispatch at position 29 of a

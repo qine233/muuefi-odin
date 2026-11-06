@@ -12,6 +12,8 @@
   INF Binaries/odin/QcomPkg/Drivers/ShmBridgeDxe/ShmBridgeDxeLA.inf
   INF Binaries/odin/QcomPkg/Drivers/TzDxe/ScmDxeLA.inf
   INF Binaries/odin/QcomPkg/Drivers/TzDxe/TzDxeLA.inf
+  # Disarms the TZ hard-hang watchdog; dispatch order is set by Include/APRIORI.inc (see there).
+  INF Binaries/odin/QcomPkg/Drivers/QcomWDogDxe/QcomWDogDxe.inf
 
   INF MdeModulePkg/Universal/WatchdogTimerDxe/WatchdogTimer.inf
   INF MdeModulePkg/Universal/CapsuleRuntimeDxe/CapsuleRuntimeDxe.inf
