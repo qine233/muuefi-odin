@@ -58,7 +58,10 @@
   INF Binaries/odin/QcomPkg/Drivers/NpaDxe/NpaDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/ULogDxe/ULogDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/VcsDxe/VcsDxe.inf
-  INF Binaries/odin/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
+  # Out for the ClockDxe bisect; see the measured reason in Include/APRIORI.inc, where this entry
+  # also stops being dispatched. An APRIORI entry only orders a file the volume contains, so both
+  # lines have to go together or the driver is simply dispatched later by its dependencies instead.
+  # INF Binaries/odin/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/ICBDxe/ICBDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/SmemDxe/SmemDxe.inf
   INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf

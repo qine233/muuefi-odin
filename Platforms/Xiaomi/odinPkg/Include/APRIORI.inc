@@ -25,7 +25,20 @@ APRIORI DXE {
   INF Binaries/odin/QcomPkg/Drivers/NpaDxe/NpaDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/RpmhDxe/RpmhDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/VcsDxe/VcsDxe.inf
-  INF Binaries/odin/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
+
+  # Bring-up bisect, 2026-11-07. This entry is the 24th in the list and the panel stops on it: on two
+  # consecutive `fastboot boot` runs of the same image, ClockDxe is the last "Loading driver at ..."
+  # line printed and ICBDxe - the next entry - is never loaded at all, so its entry point does not
+  # return. Neither run left a trace variable or a BootOrder entry, so nothing downstream ever ran.
+  # The clock blob is odin's own (sliced from facts/xbl_a.img), the APRIORI order is byte-comparable
+  # with the working venus board's, and the memory map has since been aligned with this unit's
+  # uefiplat.cfg without changing the outcome, so the remaining variable is the driver itself.
+  # Dropping it here and in DXE.inc asks one question: does the dispatch reach BDS and DarwinBoot
+  # without it? GCC clocks are already configured by XBL, and the payload is read from the initrd
+  # rather than from UFS, so nothing this boot needs is expected to depend on the driver. Restoring
+  # it is one line, and if UFS or the panel turns out to need its protocol, this comment is the
+  # record of why it was out.
+  # INF Binaries/odin/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/ICBDxe/ICBDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/ShmBridgeDxe/ShmBridgeDxeLA.inf
   INF Binaries/odin/QcomPkg/Drivers/TzDxe/ScmDxeLA.inf
@@ -34,13 +47,20 @@ APRIORI DXE {
   INF Binaries/odin/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/PmicDxe/PmicDxeLa.inf
 
-  # The payload is the boot image's ramdisk, and this build's image verification refuses a driver
-  # read off a volume, so both halves of the kernel handoff have to be compiled in ahead of the disk
-  # stack: UniXNURamDiskDxe publishes the FDT initrd as Block Io, and DarwinBoot then reads the FAT
-  # filesystem it becomes and loads the Mach-O kernel. The files themselves are listed in DXE.inc -
-  # an APRIORI entry only orders the dispatch of a file the volume already contains.
-  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
-  INF DarwinBootPkg/Driver/DarwinBoot.inf
+  # Out of APRIORI on 2026-11-07, and this is the placement sheng's working board actually uses:
+  # UniXNURamDiskDxe and DarwinBoot appear in its Include/DXE.inc at lines 47 and 50 and in its
+  # Include/APRIORI.inc not at all. Listing them here forced both to dispatch at position 29 of a
+  # 100-entry APRIORI block, which is ahead of SimpleTextInOutSerial, ConPlatformDxe, ConSplitterDxe
+  # and GraphicsConsoleDxe at the very end of the same block - so gST->ConOut was still NULL when
+  # DarwinBoot first called Print(), and the panel's last line from that run is the assertion that
+  # catches it: "%SER1 [DarwinBoot] UefiLibPrint.c(63): Console = ((void *) 0)".
+  # Leaving APRIORI does not weaken the handoff. Both files stay in the volume (Include/DXE.inc),
+  # which is what the image-verification rule requires, and the dependency chain now orders them
+  # properly: UniXNURamDiskDxe publishes the initrd as BlockIo, PartitionDxe and DiskIoDxe and Fat
+  # build the filesystem on it, and DarwinBoot - whose dependency is that filesystem - is dispatched
+  # only after the whole APRIORI block has drained, consoles included.
+  # INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+  # INF DarwinBootPkg/Driver/DarwinBoot.inf
 
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
   INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
