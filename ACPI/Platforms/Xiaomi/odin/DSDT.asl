@@ -355,16 +355,18 @@ DefinitionBlock ("DSDT.aml", "DSDT", 2, "QCOMM ", "SM8350 ", 0x00000001)
          *
          * All seven windows are the graphics node's own and are declared in the tree's order, so
          * each name above pairs with one descriptor below. The first is the register block this
-         * port addresses as OG_GPU_BASE.
+         * port addresses as OGP_GPU_BASE.
          *
          * What is deliberately NOT here: the GPU clock controller. On this unit it is its own node,
          * /soc/clock_gpucc: qcom,gpucc@3d90000, compatible = "qcom,lahaina-gpucc", "syscon",
          * reg = <0x3d90000 0x9000>, which lies between the node's isense_cntl window (ending
          * 0x3d8d000) and its rscc window (starting 0x3de0000) rather than inside either. The
          * published SM8350 tables fold it into a ten-window monitor device with no _HID of its
-         * own; this board has no ACPI driver for a clock controller, the votes are written
-         * directly by package/OdinGpuPower.c at 0x3d90000, so declaring it under some other
-         * device's id would invent a binding nothing implements.
+         * own. This board has no ACPI driver for a clock controller, and nothing in the kernel
+         * maps GPUCC yet either: the power board names it as its own window (OGP_W_GPUCC in
+         * package/OdinGpuPowerBoard.h, based at 0x3d90000) and waits for a caller that has mapped
+         * it. So declaring it under some other device's id would invent a binding nothing
+         * implements.
          */
         Device (GPU0)
         {
