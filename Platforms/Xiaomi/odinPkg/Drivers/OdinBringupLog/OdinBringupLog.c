@@ -7,16 +7,22 @@
   writes one 64 KiB file per boot into the FAT volume named logfs, and those files survive into
   whichever OS boots next, so a rooted recovery can read a boot that produced no output at all.
 
-  This driver writes to two sinks, because each one fails for a different reason:
+  This driver writes to three sinks, because each one fails for a different reason:
 
   - the file UNIXNU.TXT on the volume that already carries the vendor's UefiLog0.txt, which is the
     full trace but needs the storage stack up and the FAT volume mounted;
   - one non-volatile EFI variable, whose payload is the tail of the same buffer. That needs only the
     variable runtime service, and it lands in the uefivarstore partition (sde60) as plain ASCII, so a
-    dd of that partition shows it even when nothing mounted.
+    dd of that partition shows it even when nothing mounted;
+  - the panel, through DEBUG. Both of the above need a rooted recovery to read back, which the two
+    device runs so far did not have; DEBUG routes to the framebuffer serial port, so every line is
+    also drawn where the operator can photograph it, live.
 
   The instruments read as:
 
+  - the panel - the trace drawn live is the only sink visible before the boot ends; the last `tN`
+    tick and the last `Loading driver at ...` line on the panel together name the exact driver that
+    stopped the boot.
   - neither sink - this driver never dispatched, or the boot stopped before it could commit anything.
   - variable only - DXE reached this driver and the storage stack never produced a volume.
   - the entry line only - dispatch happened and the boot stopped before a volume mounted.
@@ -91,15 +97,22 @@ OdinLog (
 {
   VA_LIST  Marker;
   UINTN    Written;
+  UINTN    Start;
 
   if (mLogLength + 512 > sizeof (mLog)) {
     return;
   }
 
+  Start = mLogLength;
   VA_START (Marker, Format);
   Written = AsciiVSPrint (mLog + mLogLength, sizeof (mLog) - mLogLength, Format, Marker);
   VA_END (Marker);
   mLogLength += Written;
+
+  // The file and variable sinks both need a rooted recovery to read back, which the two device runs
+  // so far did not have. DEBUG routes to the framebuffer serial port, so the same line that goes into
+  // the buffer is also drawn on the panel - the only instrument that shows a reset point live.
+  DebugPrint (DEBUG_INFO, "%a", mLog + Start);
 }
 
 STATIC

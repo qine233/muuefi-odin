@@ -2,11 +2,11 @@
 #  odin bring-up trace driver: writes its own log into the FAT volume the vendor UEFI already
 #  logs to, so a boot that shows nothing on the panel still leaves a readable trace behind.
 #
-#  Dispatched as early as its sink allows. The volume only exists once DiskIo, Partition, UFS and Fat
-#  have run, and those four sit in APRIORI DXE, so this driver is listed in Include/DXE.inc immediately
-#  behind them and carries an APRIORI entry of its own: it finds the log volume mounted and still runs
-#  before anything that could be the next stop. Listing a module only under APRIORI would not ship it -
-#  the FV's content list is DXE.inc.
+#  Dispatched from Include/APRIORI.inc right after TimerDxe, so the 1 s heartbeat can be armed at
+#  entry and the trace is drawn on the panel before the reset point. The file sink needs DiskIo,
+#  Partition, UFS and Fat, which dispatch later; the entry flush finds no volume and each tick retries,
+#  so the file still appears once the storage stack has run. Listing a module only under APRIORI would
+#  not ship it - the FV's content list is DXE.inc.
 #
 #  gSiliciumEntryArgHobGuid comes from the SEC patch in Resources/Patches/Sec-EntryArg.patch, which the
 #  board preflight applies to the firmware checkout before this module builds. It is declared here

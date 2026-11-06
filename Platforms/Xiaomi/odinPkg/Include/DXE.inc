@@ -47,8 +47,9 @@
   INF FatPkg/EnhancedFatDxe/Fat.inf
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
 
-  # odin's bring-up trace, listed here and dispatched early by APRIORI.inc: its sink is a file, so it
-  # needs the four drivers above.
+  # odin's bring-up trace, in the volume and dispatched by Include/APRIORI.inc right after TimerDxe -
+  # see the comment there for why it moved off the storage stack. Its file sink still needs the disk
+  # drivers above, so it stays listed beside them; APRIORI alone decides when it runs.
   INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
 
   INF Binaries/odin/QcomPkg/Drivers/UFSDxe/UFSDxe.inf

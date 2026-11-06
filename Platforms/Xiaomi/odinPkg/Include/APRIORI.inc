@@ -12,6 +12,16 @@ APRIORI DXE {
   INF EmbeddedPkg/MetronomeDxe/MetronomeDxe.inf
   INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
 
+  # odin's own bring-up trace, moved from behind the storage stack to right after the timer on
+  # 2026-11-07. Its file and variable sinks both need a rooted recovery to read back, and the two
+  # device runs so far had neither, so the panel - reached through DEBUG, which this build routes to
+  # the framebuffer serial port - is the only instrument that shows a reset point live. Placed after
+  # TimerDxe so the 1 s heartbeat can be armed at entry; before that, gBS->SetTimer has no timer arch
+  # protocol to call and the ticks would never start. The file sink degrades gracefully: the entry
+  # flush finds no volume, and each later tick retries FindLogVolume, so the file still appears once
+  # the storage stack has run. See Drivers/OdinBringupLog/OdinBringupLog.c for what each line means.
+  INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
+
   INF Binaries/odin/QcomPkg/Drivers/SmemDxe/SmemDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/DALSYSDxe/DALSYSDxe.inf
   INF Binaries/odin/QcomPkg/Drivers/HWIODxe/HWIODxe.inf
@@ -70,14 +80,6 @@ APRIORI DXE {
   INF Binaries/odin/QcomPkg/Drivers/UFSDxe/UFSDxe.inf
 
   INF FatPkg/EnhancedFatDxe/Fat.inf
-
-  # odin's own bring-up trace, dispatched at the earliest point where its sink can exist: the log it
-  # writes is a file, and the four drivers that make that file possible - DiskIo, Partition, UFSDxe
-  # and Fat - are the APRIORI entries immediately above. Everything the firmware does after here is
-  # recorded, and the absence of the file localises a stop to the storage stack itself. The file
-  # itself is listed in DXE.inc, next to the drivers it follows.
-  # See Drivers/OdinBringupLog/OdinBringupLog.c for what each line of the trace means.
-  INF odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
 
   INF Binaries/odin/QcomPkg/Drivers/TzDxe/TzDxeLA.inf
 
