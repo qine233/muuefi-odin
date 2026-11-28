@@ -35,14 +35,12 @@
 
   INF MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
 
-  # The two halves of the kernel handoff, in the volume in front of the disk stack they hand over to:
+!if $(USE_WINDOWS_ACPI) == 0
   # UniXNURamDiskDxe publishes the boot image's ramdisk as a block device, and DarwinBoot loads the
-  # Mach-O it finds on the FAT volume that sits on it. A driver read off a volume is refused by this
-  # build's image verification, so both have to be compiled in. Placement copied from sheng's
-  # Include/DXE.inc. An entry in Include/APRIORI.inc alone does not put a module in the volume - the
-  # APRIORI block only orders the dispatch of files the FV already lists.
+  # Mach-O it finds on the FAT volume that sits on it. Both are passive without an XNU payload.
   INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
   INF DarwinBootPkg/Driver/DarwinBoot.inf
+!endif
 
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
   INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf

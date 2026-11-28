@@ -35,6 +35,9 @@
   #
   SOC_TYPE                       = 2
 
+  # 0 = UniXNU minimal DSDT; 1 = full Windows SM8350 tables and a clean BDS boot path.
+  USE_WINDOWS_ACPI               = 0
+
 !include LahainaPkg/LahainaPkg.dsc.inc
 
 [PcdsFixedAtBuild]
@@ -92,19 +95,19 @@
   #
   # ACPI Tables
   #
+!if $(USE_WINDOWS_ACPI) == 1
+  odin-windows/AcpiTables.inf
+!else
   odin/AcpiTables.inf
+!endif
 
-  #
-  # UniXNU integration, module for module as docs/porting/uefi-firmware ("Required integration")
-  # lists it, in the placement sheng's board DSC uses: the boot-menu application, the boot-option
-  # registrar, the driver that turns the FDT initrd into a block device, and the XNU loader itself.
-  # Without these four the firmware volume can hand over control but has nothing to hand a kernel
-  # to - there is no Mach-O reader and no way to see the payload ramdisk.
-  #
+  # UniXNUDxe would put its menu ahead of Windows in BootOrder, so the Windows build uses plain BDS.
+!if $(USE_WINDOWS_ACPI) == 0
   UniXNUPkg/Application/UniXNU/UniXNU.inf
   UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
   UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
   DarwinBootPkg/Driver/DarwinBoot.inf
+!endif
 
   #
   # Bring-up trace (see Drivers/OdinBringupLog/OdinBringupLog.c for what it writes and why).

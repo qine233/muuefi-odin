@@ -87,15 +87,20 @@ READ_LOCK_STATUS   = TRUE
   INF MdeModulePkg/Universal/SmbiosDxe/SmbiosDxe.inf
   INF SiliciumPkg/Drivers/SmBiosTableDxe/SmBiosTableDxe.inf
 
-  # UniXNU boot menu and firmware boot-option registration, in the FV next to the tables the menu
-  # reads. UniXNURamDiskDxe and DarwinBoot sit earlier, in APRIORI, in front of the disk stack.
+!if $(USE_WINDOWS_ACPI) == 0
+  # UniXNUDxe would put its menu ahead of Windows in BootOrder, so the Windows build uses plain BDS.
   INF UniXNUPkg/Application/UniXNU/UniXNU.inf
   INF UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
+!endif
 
   # ACPI
   INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+!if $(USE_WINDOWS_ACPI) == 1
+  INF RuleOverride = ACPITABLE odin-windows/AcpiTables.inf
+!else
   INF RuleOverride = ACPITABLE odin/AcpiTables.inf
+!endif
 
   # Device Tree
   #INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
