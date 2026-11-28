@@ -1,0 +1,38 @@
+#
+# odin (Xiaomi Mi MIX 4, SM8350-AC) Windows ACPI table manifest.
+#
+# Windows variant of Platforms/Xiaomi/odin/AcpiTables.inf. The UniXNU manifest ships a
+# 465-line minimal DSDT plus three SoC tables; Windows needs the full SM8350 DSDT and the
+# complete SoC table set, so this manifest is kept beside it until the two merge into one.
+#
+# Table sources (SoC-level, board-agnostic) are the compiled .aml published by
+# WOA-Project/acpi_oem_qcom_common at 8350/builtin/, the same set the Surface Duo 2
+# (also SM8350) ships. DSDT.aml is DSDT_8350_MTP.aml unmodified as a first-pass SoC base;
+# see DSDT-DELTAS.md for the odin board deltas that must be applied before display and
+# touch enumerate under Windows.
+#
+# FILE_GUID is shared by every device's manifest in Silicium-ACPI.
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = AcpiTables
+  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
+  MODULE_TYPE                    = USER_DEFINED
+  VERSION_STRING                 = 1.0
+
+[Binaries]
+  ASL|DSDT.aml
+  ASL|SSDT.aml
+  ASL|APIC.aml
+  ASL|CSRT.aml
+  ASL|DBG2.aml
+  ASL|FACS.aml
+  ASL|FACP.aml
+  ASL|GTDT.aml
+  ASL|IORT.aml
+  ASL|MCFG.aml
+  ASL|PPTT.aml
+  ASL|SPCR.aml
