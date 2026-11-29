@@ -22,6 +22,7 @@
 | 18 | 2026-11-30 | Revalidated merged source | Brand/secret scan, Python AST, APRIORI/DXE and DSDT reproducibility passed |
 | 19 | 2026-11-30 | Rebuilt both ACPI variants | Default and `USE_WINDOWS_ACPI=1` DEBUG builds passed; both FDs are 2 MiB |
 | 20 | 2026-11-30 | Packed final DEBUG boot image | `muuefi-odin-v0.1.1-DEBUG.img` produced without device access |
+| 21 | 2026-11-30 | Published merge release | `main` and `muuefi-odin-v0.1.1` pushed; remote repository verified |
 
 ## Validation record
 
@@ -35,7 +36,7 @@
 | EDK II DEBUG build | Passed; default and optional Windows ACPI variant |
 | Windows ACPI runtime validation | Not performed; first-pass MTP DSDT still needs board deltas |
 | Git diff check | Passed before staging |
-| GitHub rename and push | Rename complete; main and final tag push pending |
+| GitHub rename and push | Complete; `qine233/muuefi-odin` main and release tags verified |
 
 ## Build artifacts
 
