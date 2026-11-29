@@ -7,9 +7,8 @@
  * DSDT, APIC, FACP, GTDT, IORT, MCFG, PPTT or DBG2 - so there is no table here to extract. See
  * ACPI/README.md in this repository for the measurements that rule the dump routes out.
  *
- * Every address below comes from this unit's own applied device tree, captured read-only from the
- * running board into facts/odin-fdt.dts (unit 11b5d7c3, 2106118C, firmware with androidboot.cpuid
- * 0x740e2934), with three exceptions that are SoC-level and named as they are used:
+ * Every address below comes from a reference unit's own applied device tree, captured read-only from
+ * the running board, with three exceptions that are SoC-level and named as they are used:
  *   - the eight CPU devices, which the published Silicon/Qualcomm/Lahaina/DSDT_Minimal.asl carries
  *     for this silicon and which this unit's tree confirms as eight qcom,kryo CPUs with
  *     enable-method = "psci";

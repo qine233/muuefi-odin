@@ -9,7 +9,7 @@
 
   This driver writes to three sinks, because each one fails for a different reason:
 
-  - the file UNIXNU.TXT on the volume that already carries the vendor's UefiLog0.txt, which is the
+  - the file ODIN_UEFI.LOG on the volume that already carries the vendor's UefiLog0.txt, which is the
     full trace but needs the storage stack up and the FAT volume mounted;
   - one non-volatile EFI variable, whose payload is the tail of the same buffer. That needs only the
     variable runtime service, and it lands in the uefivarstore partition (sde60) as plain ASCII, so a
@@ -65,11 +65,11 @@
 #include <Protocol/SimpleFileSystem.h>
 #include <Protocol/Smbios.h>
 
-#define ODIN_LOG_FILE    L"\\UNIXNU.TXT"
+#define ODIN_LOG_FILE    L"\\ODIN_UEFI.LOG"
 #define ODIN_PROBE_FILE  L"\\UEFILOG0.TXT"
 #define ODIN_LOG_MAX     32768
 #define ODIN_VAR_MAX     4096
-#define ODIN_TICK_BUDGET 40
+#define ODIN_TICK_BUDGET 300
 
 // EFI_TIMER_PERIODS is not in this basecore's TimerLib header, and the period is a plain 100 ns
 // count: 10 000 000 of them is one second, which is the resolution this trace needs.
@@ -136,10 +136,10 @@ CountHandles (
 }
 
 /**
-  The payload handoff, read the way UniXNURamDiskDxe reads it, and written once at entry.
+  The payload handoff, read from the entry-argument HOB and written once at entry.
 
-  This is the only link in the kernel chain the trace can prove by itself. The payload volume is not
-  a partition - UniXNURamDiskDxe turns the boot image's ramdisk, whose address the applied device
+  This is the only link in the boot-payload chain the trace can prove by itself. The payload volume is not
+  a partition - a ramdisk driver turns the boot image's ramdisk, whose address the applied device
   tree names in /chosen, into a block device - so no BlockIo or SimpleFileSystem count says the
   handoff worked. One line does: the device tree SEC received in x0, whether its header still
   validates, and the initrd range it declares.
@@ -148,7 +148,7 @@ CountHandles (
 
   This is what the payload's survival turns on, and only the map can answer it: an initrd the map
   calls EfiConventionalMemory is free memory, and the next allocation overwrites the boot image's
-  ramdisk under UniXNURamDiskDxe's feet. The board's PcdSystemMemorySize is unset - this generation
+  ramdisk before the boot payload consumes it. The board's PcdSystemMemorySize is unset - this generation
   builds its map region by region from MemoryMapLib rather than from one system-memory window - so a
   PCD range check would say the opposite of the truth. Reading the sources says the risk is low: the
   only EfiConventionalMemory entries odin publishes are DXE Heap (60 MiB at 0x9b800000) and DBI Dump,

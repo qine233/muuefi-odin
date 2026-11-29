@@ -1,7 +1,7 @@
 #
 # odin (Xiaomi Mi MIX 4, SM8350) ACPI table manifest.
 #
-# Placement: this file belongs in the Silicium-ACPI submodule that uefi-sheng pins
+# Placement: this file belongs in the Silicium-ACPI submodule
 # (https://github.com/Project-Silicium/Silicium-ACPI, commit 2d465ad77c25de908f0ec7bdfcb57f865b61233c)
 # at Platforms/Xiaomi/odin/AcpiTables.inf. The firmware's odin.fdf references it as
 #   INF RuleOverride = ACPITABLE odin/AcpiTables.inf
@@ -25,9 +25,8 @@
 [Binaries]
   # Device table: authored for this board in DSDT.asl and compiled to DSDT.aml with `iasl -sa`.
   # This unit's shipped firmware produces no ACPI table to dump (see ACPI/README.md for the
-  # measurements), so every window and interrupt here comes from this unit's own applied device
-  # tree, and ../UniXNU-odin/scripts/check-odin-dsdt.py is what keeps that claim checked rather
-  # than asserted. Nothing in it came from venus or from the MTP reference table.
+  # measurements), so every window and interrupt here comes from a reference unit's applied device
+  # tree. Nothing in it came from venus or from the MTP reference table.
   ASL|DSDT.aml
   ASL|Common/SSDT.aml
   ASL|Lahaina/APIC.aml

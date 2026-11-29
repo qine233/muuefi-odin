@@ -95,25 +95,7 @@
   odin/AcpiTables.inf
 
   #
-  # UniXNU integration, module for module as docs/porting/uefi-firmware ("Required integration")
-  # lists it, in the placement sheng's board DSC uses: the boot-menu application, the boot-option
-  # registrar, the driver that turns the FDT initrd into a block device, and the XNU loader itself.
-  # Without these four the firmware volume can hand over control but has nothing to hand a kernel
-  # to - there is no Mach-O reader and no way to see the payload ramdisk.
+  # Hardware buttons (VolUp/VolDown/Power -> Up/Down/Enter)
   #
-  UniXNUPkg/Application/UniXNU/UniXNU.inf
-  UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
-  UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
-  DarwinBootPkg/Driver/DarwinBoot.inf
-
-  #
-  # Bring-up trace (see Drivers/OdinBringupLog/OdinBringupLog.c for what it writes and why).
-  #
-  odinPkg/Drivers/OdinBringupLog/OdinBringupLog.inf
-
-[LibraryClasses]
-  #
-  # Shared by the application and the registrar; HobLib and FdtLib already come from
-  # SiliciumPkg.dsc.inc, which is the same chain sheng builds on.
-  #
-  UniXNULib|UniXNUPkg/Library/UniXNULib/UniXNULib.inf
+  odinPkg/Drivers/OdinKeyInputDxe/OdinKeyInputDxe.inf
+  odinPkg/Drivers/OdinTouchInitDxe/OdinTouchInitDxe.inf

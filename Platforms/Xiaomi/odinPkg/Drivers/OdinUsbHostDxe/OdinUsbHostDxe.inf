@@ -1,0 +1,30 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = OdinUsbHostDxe
+  FILE_GUID                      = 9C52B4F3-8D02-4C65-A023-4E18F9D325B2
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = OdinUsbHostDxeEntry
+
+[Sources]
+  OdinUsbHostDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  QcomPkg/QcomPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  IoLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiClockProtocolGuid                         ## PRODUCES
+
+[Guids]
+  gEfiEventReadyToBootGuid                      ## CONSUMES
+
+[Depex]
+  TRUE
