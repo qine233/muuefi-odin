@@ -17,6 +17,11 @@
 | 13 | 2026-11-30 | Built DEBUG firmware from repository sources | EDK II build succeeded; 2,097,152-byte FD |
 | 14 | 2026-11-30 | Packed DEBUG boot image | 1,867,776-byte Android boot image |
 | 15 | 2026-11-30 | Corrected FD documentation | `0x9FC00000/0x100000` reservation plus `0x9FD00000/0x200000` FD |
+| 16 | 2026-11-30 | Merged remote Windows ACPI work | Kept optional `USE_WINDOWS_ACPI` switch; removed legacy boot-component conflict branches |
+| 17 | 2026-11-30 | Neutralized merged files and docs | Removed remaining old project names, device serial and local facts path |
+| 18 | 2026-11-30 | Revalidated merged source | Brand/secret scan, Python AST, APRIORI/DXE and DSDT reproducibility passed |
+| 19 | 2026-11-30 | Rebuilt both ACPI variants | Default and `USE_WINDOWS_ACPI=1` DEBUG builds passed; both FDs are 2 MiB |
+| 20 | 2026-11-30 | Packed final DEBUG boot image | `muuefi-odin-v0.1.1-DEBUG.img` produced without device access |
 
 ## Validation record
 
@@ -27,13 +32,15 @@
 | Python syntax check | Passed for `DeviceBuild.py` and `mkbootimg.py` |
 | DSDT reproducibility | Passed; compiled AML matches committed table |
 | APRIORI/DXE cross-check | Passed; 74 APRIORI entries, none missing from DXE |
-| EDK II DEBUG build | Passed; `- Done -` at 01:49:13 |
+| EDK II DEBUG build | Passed; default and optional Windows ACPI variant |
+| Windows ACPI runtime validation | Not performed; first-pass MTP DSDT still needs board deltas |
 | Git diff check | Passed before staging |
-| GitHub rename and push | Pending |
+| GitHub rename and push | Rename complete; main and final tag push pending |
 
 ## Build artifacts
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |
-| `SILICIUM_UEFI.fd` | 2,097,152 bytes | `44143a4f05ad0c02a2afe3977e72ba23ec2efe8c949cd4bf3928d860b4fbcdaa` |
-| `uefi-odin-woa-DEBUG.img` | 1,867,776 bytes | `72088da95648c2f603c7436612ae3acffaab5de51edf24108298864e67689221` |
+| `SILICIUM_UEFI-merged-DEBUG.fd` | 2,097,152 bytes | `42041139a0df10517140ce2d92d1c2c32b0be02f82f52bf923c467b8b9175ce2` |
+| `SILICIUM_UEFI-windows-acpi-DEBUG.fd` | 2,097,152 bytes | `39088a33da5d90194f1450684f3e3214077a7b60600f7fa9b743a3bdb4b24358` |
+| `muuefi-odin-v0.1.1-DEBUG.img` | 1,499,136 bytes | `7d421a58d021713c50b602342f2626c85f55c78c998ebaca5292c6fff9a411ee` |

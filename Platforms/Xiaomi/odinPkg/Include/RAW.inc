@@ -4,7 +4,7 @@
 #  built FV matches the one already flashed on this board.
 #
 #  Source: scripts/import-odin-uefi.py, which slices the EDK II volume out of this unit's own
-#  xbl image (facts/xbl_a.img, sha256 14ef0bd648b68f476a6cc4aed49453e5476c1375017da9e8d2940e03ef225264,
+#  xbl_a image (sha256 14ef0bd648b68f476a6cc4aed49453e5476c1375017da9e8d2940e03ef225264,
 #  volume at 0x93000, 2564096 bytes), unpacks it with the pinned UEFIExtract A76 and writes
 #  Binaries/odin in the firmware checkout. The extracted bytes stay outside Git; run the script
 #  before a firmware build.

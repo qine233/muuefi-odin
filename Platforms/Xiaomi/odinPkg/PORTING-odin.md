@@ -33,7 +33,7 @@
 | Display | SimpleFbDxe by default; vendor DisplayDxe/CPR behind `USE_CUSTOM_DISPLAY_DRIVER=1` |
 | USB | UsbPwrCtrl, UsbfnDwc3, XhciPciEmulation, XhciDxe, USB class drivers |
 | Board drivers | `OdinKeyInputDxe`, `OdinTouchInitDxe` |
-| ACPI | Silicium-ACPI SM8350 tables plus this board's DSDT |
+| ACPI | Default: Silicium-ACPI SM8350 tables plus this board's DSDT; optional `odin-windows` full table set via `USE_WINDOWS_ACPI=1` |
 
 ## Included but inactive
 
@@ -58,6 +58,7 @@ These files are retained for review and bring-up work. Adding them to the defaul
 | USB | Under active diagnosis |
 | Key mapping | Compiled; no independent hardware validation recorded in this repository |
 | New release device flash | Not performed during repository cleanup |
+| Windows ACPI variant | Full SM8350 table set merged; first-pass MTP DSDT still needs the documented odin deltas |
 
 ## Known constraints
 
@@ -79,4 +80,5 @@ These files are retained for review and bring-up work. Adding them to the defaul
 | Hardware keys | Power/volume mapping and repeat behavior on odin |
 | Cold/warm boot | Repeatable ReadyToBoot and Windows startup |
 | Display modes | GOP mode and any vendor DisplayDxe experiment recorded separately |
+| Windows ACPI variant | Apply `DSDT-DELTAS.md` to a recompilable DSDT and validate display/touch enumeration |
 | Release image | Clean Mu checkout build plus on-device boot log |

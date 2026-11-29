@@ -2,8 +2,10 @@
 
 | Item | Value |
 | --- | --- |
-| Firmware reference | `INF RuleOverride = ACPITABLE odin/AcpiTables.inf` |
+| Firmware reference | `INF RuleOverride = ACPITABLE odin/AcpiTables.inf`; Windows variant selects `odin-windows/AcpiTables.inf` |
 | Overlay location | `ACPI/Platforms/Xiaomi/odin` |
+| Optional Windows overlay | `ACPI/Platforms/Xiaomi/odin-windows` |
+| Build switch | `USE_WINDOWS_ACPI = 0` by default; set to `1` for the Windows table set |
 | Install location | `Silicium-ACPI/Platforms/Xiaomi/odin` |
 | Pinned Silicium-ACPI commit | `2d465ad77c25de908f0ec7bdfcb57f865b61233c` |
 | DSDT source | `DSDT.asl`, authored for odin |
@@ -16,7 +18,17 @@
 | --- | --- |
 | Clone the ACPI submodule | `git clone https://github.com/Project-Silicium/Silicium-ACPI.git` |
 | Check out the pinned revision | `git -C Silicium-ACPI checkout 2d465ad77c25de908f0ec7bdfcb57f865b61233c` |
-| Install the overlay | `cp -R muuefi-odin/ACPI/Platforms/Xiaomi/odin Silicium-ACPI/Platforms/Xiaomi/` |
+| Install the overlays | `cp -R muuefi-odin/ACPI/Platforms/Xiaomi/odin muuefi-odin/ACPI/Platforms/Xiaomi/odin-windows Silicium-ACPI/Platforms/Xiaomi/` |
+
+## Windows table variant
+
+| Item | State |
+| --- | --- |
+| Source | Published WOA-Project SM8350 tables |
+| DSDT base | `DSDT_8350_MTP.aml`, unmodified |
+| Status | First-pass SoC base; not yet a complete odin board description |
+| Required work | Apply the odin values in `odin-windows/DSDT-DELTAS.md` to a recompilable DSDT |
+| Runtime validation | Not yet established for odin display and touch |
 
 ## Available SM8350 tables
 

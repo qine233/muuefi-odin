@@ -26,7 +26,8 @@
 
 | 组件 | 状态 | 说明 |
 | --- | --- | --- |
-| `odin/AcpiTables.inf` | 启用 | 使用本仓 DSDT 与 Silicium-ACPI 的 SM8350 表 |
+| `odin/AcpiTables.inf` | 默认启用 | 使用本仓 DSDT 与 Silicium-ACPI 的 SM8350 表 |
+| `odin-windows/AcpiTables.inf` | 可选 | 完整 SM8350 Windows 表集；`USE_WINDOWS_ACPI=1`，仍需应用板级差异 |
 | `OdinKeyInputDxe` | 启用 | SPMI 电源键/音量键映射为 Enter/Up/Down，并写重启原因 |
 | `OdinTouchInitDxe` | 启用 | GENI SE11、FocalTech、时钟/复位/供电初始化；随后切换 DWC3 到 host |
 | `SimpleFbDxe` | 默认启用 | `USE_CUSTOM_DISPLAY_DRIVER = 0` |
@@ -45,7 +46,8 @@
 | `Platforms/Xiaomi/odinPkg/Drivers/OdinTouchInitDxe/` | 触摸、GENI SPI、时钟与板级常量 |
 | `Platforms/Xiaomi/odinPkg/Drivers/OdinKeyInputDxe/` | SPMI 按键输入 |
 | `Platforms/Xiaomi/odinPkg/Library/` | MemoryMap 与 ConfigurationMap |
-| `ACPI/Platforms/Xiaomi/odin/` | DSDT 源码、编译表与 manifest |
+| `ACPI/Platforms/Xiaomi/odin/` | 默认 DSDT 源码、编译表与 manifest |
+| `ACPI/Platforms/Xiaomi/odin-windows/` | 可选 Windows 完整表集与板级差异清单 |
 | `BootShim/`、`Resources/` | boot image 组装输入 |
 | `OPERATIONS.md` | 本次整理与发布记录 |
 
@@ -54,7 +56,7 @@
 | 步骤 | 要求 |
 | --- | --- |
 | 放置板级包 | 将 `Platforms/Xiaomi/odinPkg` 放入完整 Mu-Silicium 检出的 `Platforms/Xiaomi/odinPkg` |
-| 放置 ACPI | 将 `ACPI/Platforms/Xiaomi/odin` 覆盖到 `Silicium-ACPI/Platforms/Xiaomi/odin` |
+| 放置 ACPI | 将两个 `ACPI/Platforms/Xiaomi/odin*` 目录覆盖到 `Silicium-ACPI/Platforms/Xiaomi/` |
 | 放置组装输入 | 将 `BootShim` 与 `Resources` 放到 Mu 树约定位置 |
 | 生成厂商输入 | 从自有设备 `xbl_a` 提取 `Binaries/odin`，不得入库 |
 | 工具链 | CLANGPDB、AArch64、Mu/Basecore 与 Qualcomm/Silicium 子模块 |

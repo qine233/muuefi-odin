@@ -35,6 +35,9 @@
   #
   SOC_TYPE                       = 2
 
+  # 0 = compact board DSDT; 1 = full SM8350 Windows ACPI table set.
+  USE_WINDOWS_ACPI               = 0
+
 !include LahainaPkg/LahainaPkg.dsc.inc
 
 [PcdsFixedAtBuild]
@@ -92,7 +95,11 @@
   #
   # ACPI Tables
   #
+!if $(USE_WINDOWS_ACPI) == 1
+  odin-windows/AcpiTables.inf
+!else
   odin/AcpiTables.inf
+!endif
 
   #
   # Hardware buttons (VolUp/VolDown/Power -> Up/Down/Enter)
